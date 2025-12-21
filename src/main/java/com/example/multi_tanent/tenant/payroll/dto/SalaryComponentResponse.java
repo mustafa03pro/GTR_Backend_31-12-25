@@ -18,12 +18,14 @@ public class SalaryComponentResponse {
     private CalculationType calculationType;
     private boolean isTaxable;
     private boolean isPartOfGrossSalary;
+    private boolean isWpsIncluded;
+    private boolean isVariable;
 
     public static SalaryComponentResponse fromEntity(SalaryComponent component) {
         return new SalaryComponentResponse(
                 component.getId(), component.getCode(), component.getName(),
                 component.getType(), component.getCalculationType(),
-                component.isTaxable(), component.isPartOfGrossSalary()
-        );
+                component.isTaxable(), component.isPartOfGrossSalary(),
+                component.isWpsIncluded(), component.isVariable());
     }
 }
