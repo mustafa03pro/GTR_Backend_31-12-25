@@ -66,6 +66,11 @@ public class EmployeeProfile {
     @Column(name = "labor_card_number")
     private String laborCardNumber; // MOHRE Person ID
 
+    @Column(name = "labor_card_expiry")
+    private java.time.LocalDate laborCardExpiry;
+
+    private String nationality;
+
     @Column(name = "routing_code")
     private String routingCode; // Agent ID (Bank routing code)
 

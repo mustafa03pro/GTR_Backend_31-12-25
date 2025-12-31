@@ -41,6 +41,9 @@ public class QuotationService {
     private final com.example.multi_tanent.production.repository.ProSubCategoryRepository subCategoryRepository;
     private final com.example.multi_tanent.tenant.employee.repository.EmployeeRepository employeeRepository;
     private final com.example.multi_tanent.tenant.service.FileStorageService fileStorageService;
+    private final com.example.multi_tanent.production.repository.ProRawMaterialsRepository rawMaterialsRepository;
+    private final com.example.multi_tanent.production.repository.ProSemiFinishedRepository semifinishedRepository;
+    private final com.example.multi_tanent.production.repository.ProFinishedGoodRepository finishedGoodRepository;
 
     @Transactional(transactionManager = "tenantTx")
     public QuotationResponse createQuotation(QuotationRequest request,
@@ -63,12 +66,15 @@ public class QuotationService {
         if (attachments != null && attachments.length > 0) {
             for (org.springframework.web.multipart.MultipartFile file : attachments) {
                 if (!file.isEmpty()) {
-                    String fileUrl = fileStorageService.storeFile(file, "quotations", false);
+                    String originalFilename = file.getOriginalFilename();
+                    String extension = org.springframework.util.StringUtils.getFilenameExtension(originalFilename);
+                    String newFileName = System.currentTimeMillis() + "_" + quotation.getQuotationNumber()
+                            + (extension != null ? "." + extension : "");
+                    String fileUrl = fileStorageService.storeFile(file, "Sales/Quotation", newFileName, true);
                     quotation.getAttachments().add(fileUrl);
                 }
             }
         }
-
         calculateTotals(quotation);
 
         Quotation savedQuotation = quotationRepository.save(quotation);
@@ -96,7 +102,11 @@ public class QuotationService {
         if (attachments != null && attachments.length > 0) {
             for (org.springframework.web.multipart.MultipartFile file : attachments) {
                 if (!file.isEmpty()) {
-                    String fileUrl = fileStorageService.storeFile(file, "quotations", false);
+                    String originalFilename = file.getOriginalFilename();
+                    String extension = org.springframework.util.StringUtils.getFilenameExtension(originalFilename);
+                    String newFileName = System.currentTimeMillis() + "_" + quotation.getQuotationNumber()
+                            + (extension != null ? "." + extension : "");
+                    String fileUrl = fileStorageService.storeFile(file, "Sales/Quotation", newFileName, true);
                     quotation.getAttachments().add(fileUrl);
                 }
             }
@@ -190,6 +200,10 @@ public class QuotationService {
         return mapEntityToResponse(updatedQuotation);
     }
 
+    public org.springframework.core.io.Resource getAttachment(String fileName) {
+        return fileStorageService.loadFileAsResource(fileName, true);
+    }
+
     @Transactional(transactionManager = "tenantTx")
     public QuotationResponse updateStatusByNumber(String quotationNumber, SalesStatus status) {
         String tenantIdentifier = TenantContext.getTenantId();
@@ -240,13 +254,24 @@ public class QuotationService {
                 QuotationItem item = new QuotationItem();
                 item.setQuotation(quotation);
 
-                CrmSalesProduct product = productRepository.findByIdAndTenantId(itemRequest.getCrmProductId(), tenantId)
-                        .orElseThrow(() -> new EntityNotFoundException(
-                                "Product not found: " + itemRequest.getCrmProductId()));
+                if (itemRequest.getCrmProductId() != null) {
+                    CrmSalesProduct product = productRepository
+                            .findByIdAndTenantId(itemRequest.getCrmProductId(), tenantId)
+                            .orElseThrow(() -> new EntityNotFoundException(
+                                    "Product not found: " + itemRequest.getCrmProductId()));
+                    item.setCrmProduct(product);
+                    item.setItemCode(
+                            itemRequest.getItemCode() != null ? itemRequest.getItemCode() : product.getItemCode());
+                    item.setItemName(itemRequest.getItemName() != null ? itemRequest.getItemName() : product.getName());
+                } else if (itemRequest.getItemCode() != null && itemRequest.getItemName() != null) {
+                    // Allow free text if no product ID but code/name provided (optional, but good
+                    // for flexibility)
+                    item.setItemCode(itemRequest.getItemCode());
+                    item.setItemName(itemRequest.getItemName());
+                }
 
-                item.setCrmProduct(product);
-                item.setItemCode(itemRequest.getItemCode() != null ? itemRequest.getItemCode() : product.getItemCode());
-                item.setItemName(itemRequest.getItemName() != null ? itemRequest.getItemName() : product.getName());
+                // Inventory items will be checked next and can override/set defaults if still
+                // null
 
                 if (itemRequest.getCategoryId() != null) {
                     com.example.multi_tanent.production.entity.ProCategory category = categoryRepository
@@ -260,6 +285,44 @@ public class QuotationService {
                             .findById(itemRequest.getSubcategoryId())
                             .orElseThrow(() -> new EntityNotFoundException("SubCategory not found"));
                     item.setSubcategory(subCategory);
+                }
+
+                if (itemRequest.getRawMaterialId() != null) {
+                    com.example.multi_tanent.production.entity.ProRawMaterials rawMaterial = rawMaterialsRepository
+                            .findById(itemRequest.getRawMaterialId())
+                            .orElseThrow(() -> new EntityNotFoundException("Raw Material not found"));
+                    item.setRawMaterial(rawMaterial);
+                    if (item.getItemCode() == null)
+                        item.setItemCode(rawMaterial.getItemCode());
+                    if (item.getItemName() == null)
+                        item.setItemName(rawMaterial.getName());
+                }
+
+                if (itemRequest.getSemiFinishedId() != null) {
+                    com.example.multi_tanent.production.entity.ProSemifinished semiFinished = semifinishedRepository
+                            .findById(itemRequest.getSemiFinishedId())
+                            .orElseThrow(() -> new EntityNotFoundException("Semi-Finished Good not found"));
+                    item.setSemiFinished(semiFinished);
+                    if (item.getItemCode() == null)
+                        item.setItemCode(semiFinished.getItemCode());
+                    if (item.getItemName() == null)
+                        item.setItemName(semiFinished.getName());
+                }
+
+                if (itemRequest.getFinishedGoodId() != null) {
+                    com.example.multi_tanent.production.entity.ProFinishedGood finishedGood = finishedGoodRepository
+                            .findById(itemRequest.getFinishedGoodId())
+                            .orElseThrow(() -> new EntityNotFoundException("Finished Good not found"));
+                    item.setFinishedGood(finishedGood);
+                    if (item.getItemCode() == null)
+                        item.setItemCode(finishedGood.getItemCode());
+                    if (item.getItemName() == null)
+                        item.setItemName(finishedGood.getName());
+                }
+
+                if (item.getItemCode() == null || item.getItemName() == null) {
+                    throw new EntityNotFoundException(
+                            "Item Code and Name are required. Provide either a CRM Product, an Inventory Item, or manual details.");
                 }
 
                 item.setQuantity(itemRequest.getQuantity());
@@ -339,6 +402,15 @@ public class QuotationService {
             if (item.getSubcategory() != null) {
                 itemResponse.setSubcategoryId(item.getSubcategory().getId());
                 itemResponse.setSubcategoryName(item.getSubcategory().getName());
+            }
+            if (item.getRawMaterial() != null) {
+                itemResponse.setRawMaterialId(item.getRawMaterial().getId());
+            }
+            if (item.getSemiFinished() != null) {
+                itemResponse.setSemiFinishedId(item.getSemiFinished().getId());
+            }
+            if (item.getFinishedGood() != null) {
+                itemResponse.setFinishedGoodId(item.getFinishedGood().getId());
             }
             itemResponse.setQuantity(item.getQuantity());
             itemResponse.setRate(item.getRate());

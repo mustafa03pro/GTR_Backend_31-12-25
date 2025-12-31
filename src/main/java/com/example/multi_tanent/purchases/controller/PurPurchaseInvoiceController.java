@@ -29,7 +29,7 @@ public class PurPurchaseInvoiceController {
     @GetMapping
     public ResponseEntity<Page<PurPurchaseInvoiceResponse>> list(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "createdAt,desc") String sort) {
         Sort s = Sort.by(Sort.Direction.DESC, "createdAt");
         try {
@@ -53,6 +53,12 @@ public class PurPurchaseInvoiceController {
             @RequestPart("request") @Valid PurPurchaseInvoiceRequest req,
             @RequestPart(value = "attachments", required = false) MultipartFile[] attachments) {
         return ResponseEntity.ok(service.update(id, req, attachments));
+    }
+
+    @PostMapping("/{id}/convert-to-payment")
+    public ResponseEntity<com.example.multi_tanent.purchases.dto.PurPurchasePaymentResponse> convertToPayment(
+            @PathVariable Long id) {
+        return ResponseEntity.ok(service.convertToPayment(id));
     }
 
     @DeleteMapping("/{id}")

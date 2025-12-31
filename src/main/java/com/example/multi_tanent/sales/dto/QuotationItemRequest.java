@@ -7,6 +7,9 @@ import java.math.BigDecimal;
 @Data
 public class QuotationItemRequest {
     private Long crmProductId;
+    private Long rawMaterialId;
+    private Long semiFinishedId;
+    private Long finishedGoodId;
     private String itemCode;
     private String itemName;
     private Long categoryId;

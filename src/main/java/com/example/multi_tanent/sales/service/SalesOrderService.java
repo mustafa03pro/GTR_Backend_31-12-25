@@ -42,6 +42,9 @@ public class SalesOrderService {
     private final TenantRepository tenantRepository;
     private final com.example.multi_tanent.production.repository.ProCategoryRepository categoryRepository;
     private final com.example.multi_tanent.production.repository.ProSubCategoryRepository subCategoryRepository;
+    private final com.example.multi_tanent.production.repository.ProRawMaterialsRepository rawMaterialsRepository;
+    private final com.example.multi_tanent.production.repository.ProSemiFinishedRepository semiFinishedRepository;
+    private final com.example.multi_tanent.production.repository.ProFinishedGoodRepository finishedGoodRepository;
     private final com.example.multi_tanent.tenant.service.FileStorageService fileStorageService;
     private final com.example.multi_tanent.sales.repository.QuotationRepository quotationRepository;
 
@@ -299,13 +302,22 @@ public class SalesOrderService {
                 SalesOrderItem item = new SalesOrderItem();
                 item.setSalesOrder(salesOrder);
 
-                CrmSalesProduct product = productRepository.findByIdAndTenantId(itemRequest.getCrmProductId(), tenantId)
-                        .orElseThrow(() -> new EntityNotFoundException(
-                                "Product not found: " + itemRequest.getCrmProductId()));
+                if (itemRequest.getCrmProductId() != null) {
+                    CrmSalesProduct product = productRepository
+                            .findByIdAndTenantId(itemRequest.getCrmProductId(), tenantId)
+                            .orElseThrow(() -> new EntityNotFoundException(
+                                    "Product not found: " + itemRequest.getCrmProductId()));
+                    item.setCrmProduct(product);
+                    if (item.getItemCode() == null)
+                        item.setItemCode(product.getItemCode());
+                    if (item.getItemName() == null)
+                        item.setItemName(product.getName());
+                }
 
-                item.setCrmProduct(product);
-                item.setItemCode(itemRequest.getItemCode() != null ? itemRequest.getItemCode() : product.getItemCode());
-                item.setItemName(itemRequest.getItemName() != null ? itemRequest.getItemName() : product.getName());
+                if (itemRequest.getItemCode() != null)
+                    item.setItemCode(itemRequest.getItemCode());
+                if (itemRequest.getItemName() != null)
+                    item.setItemName(itemRequest.getItemName());
 
                 if (itemRequest.getCategoryId() != null) {
                     com.example.multi_tanent.production.entity.ProCategory category = categoryRepository
@@ -319,6 +331,39 @@ public class SalesOrderService {
                             .findById(itemRequest.getSubcategoryId())
                             .orElseThrow(() -> new EntityNotFoundException("SubCategory not found"));
                     item.setSubcategory(subCategory);
+                }
+
+                if (itemRequest.getRawMaterialId() != null) {
+                    com.example.multi_tanent.production.entity.ProRawMaterials rawMaterial = rawMaterialsRepository
+                            .findByTenantIdAndId(tenantId, itemRequest.getRawMaterialId())
+                            .orElseThrow(() -> new EntityNotFoundException("Raw Material not found"));
+                    item.setProRawMaterial(rawMaterial);
+                    if (item.getItemCode() == null)
+                        item.setItemCode(rawMaterial.getItemCode());
+                    if (item.getItemName() == null)
+                        item.setItemName(rawMaterial.getName());
+                }
+
+                if (itemRequest.getSemiFinishedId() != null) {
+                    com.example.multi_tanent.production.entity.ProSemifinished semiFinished = semiFinishedRepository
+                            .findByTenantIdAndId(tenantId, itemRequest.getSemiFinishedId())
+                            .orElseThrow(() -> new EntityNotFoundException("Semi-Finished Good not found"));
+                    item.setProSemifinished(semiFinished);
+                    if (item.getItemCode() == null)
+                        item.setItemCode(semiFinished.getItemCode());
+                    if (item.getItemName() == null)
+                        item.setItemName(semiFinished.getName());
+                }
+
+                if (itemRequest.getFinishedGoodId() != null) {
+                    com.example.multi_tanent.production.entity.ProFinishedGood finishedGood = finishedGoodRepository
+                            .findByTenantIdAndId(tenantId, itemRequest.getFinishedGoodId())
+                            .orElseThrow(() -> new EntityNotFoundException("Finished Good not found"));
+                    item.setProFinishedGood(finishedGood);
+                    if (item.getItemCode() == null)
+                        item.setItemCode(finishedGood.getItemCode());
+                    if (item.getItemName() == null)
+                        item.setItemName(finishedGood.getName());
                 }
 
                 item.setQuantity(itemRequest.getQuantity());
@@ -406,6 +451,12 @@ public class SalesOrderService {
             itemResponse.setTaxValue(item.getTaxValue());
             itemResponse.setTaxExempt(item.isTaxExempt());
             itemResponse.setTaxPercentage(item.getTaxPercentage());
+            if (item.getProRawMaterial() != null)
+                itemResponse.setRawMaterialId(item.getProRawMaterial().getId());
+            if (item.getProSemifinished() != null)
+                itemResponse.setSemiFinishedId(item.getProSemifinished().getId());
+            if (item.getProFinishedGood() != null)
+                itemResponse.setFinishedGoodId(item.getProFinishedGood().getId());
             return itemResponse;
         }).collect(Collectors.toList());
 

@@ -59,4 +59,16 @@ public class SalesOrderItem {
 
     @Column(name = "tax_percentage")
     private BigDecimal taxPercentage;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "raw_material_id")
+    private com.example.multi_tanent.production.entity.ProRawMaterials proRawMaterial;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "semifinished_id")
+    private com.example.multi_tanent.production.entity.ProSemifinished proSemifinished;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "finished_good_id")
+    private com.example.multi_tanent.production.entity.ProFinishedGood proFinishedGood;
 }

@@ -1,9 +1,7 @@
 package com.example.multi_tanent.production.dto;
 
-import com.example.multi_tanent.production.enums.InventoryType;
 import com.example.multi_tanent.production.enums.ItemType;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -17,7 +15,7 @@ public class ProRawMaterialsRequest {
     private String name;
 
     private Long locationId;
-    private InventoryType inventoryType;
+    private Long inventoryTypeId;
     private ItemType itemType;
     private boolean forPurchase;
     private boolean forSales;
@@ -32,6 +30,7 @@ public class ProRawMaterialsRequest {
     private Long taxId;
     private BigDecimal purchasePrice;
     private BigDecimal salesPrice;
+    private BigDecimal stockQuantity;
     private boolean discontinued;
     private String picturePath;
 }

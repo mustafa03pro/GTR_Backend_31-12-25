@@ -57,6 +57,18 @@ public class QuotationItem {
     @Column(name = "is_tax_exempt")
     private boolean isTaxExempt;
 
+    @ManyToOne
+    @JoinColumn(name = "raw_material_id")
+    private com.example.multi_tanent.production.entity.ProRawMaterials rawMaterial;
+
+    @ManyToOne
+    @JoinColumn(name = "semifinished_id")
+    private com.example.multi_tanent.production.entity.ProSemifinished semiFinished;
+
+    @ManyToOne
+    @JoinColumn(name = "finished_good_id")
+    private com.example.multi_tanent.production.entity.ProFinishedGood finishedGood;
+
     @Column(name = "tax_percentage")
     private BigDecimal taxPercentage;
 }

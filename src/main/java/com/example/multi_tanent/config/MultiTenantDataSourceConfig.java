@@ -19,7 +19,8 @@ import java.util.Properties;
     "com.example.multi_tanent.crm.repository",
     "com.example.multi_tanent.production.repository",
     "com.example.multi_tanent.sales.repository",
-    "com.example.multi_tanent.purchases.repository"
+    "com.example.multi_tanent.purchases.repository",
+    "com.example.multi_tanent.materials.repository"
 }, entityManagerFactoryRef = "tenantEmf", transactionManagerRef = "tenantTx")
 public class MultiTenantDataSourceConfig {
 
@@ -62,7 +63,8 @@ public class MultiTenantDataSourceConfig {
         "com.example.multi_tanent.production.entity",
         "com.example.multi_tanent.spersusers.enitity",
         "com.example.multi_tanent.sales.entity",
-        "com.example.multi_tanent.purchases.entity");
+        "com.example.multi_tanent.purchases.entity",
+        "com.example.multi_tanent.materials.entity");
     emf.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
 
     Properties p = new Properties();

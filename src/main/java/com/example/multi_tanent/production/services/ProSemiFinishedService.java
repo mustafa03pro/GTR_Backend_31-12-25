@@ -4,14 +4,17 @@ import com.example.multi_tanent.config.TenantContext;
 import com.example.multi_tanent.production.dto.ProSemiFinishedRequest;
 import com.example.multi_tanent.production.dto.ProSemiFinishedResponse;
 import com.example.multi_tanent.production.entity.*;
-import com.example.multi_tanent.production.enums.InventoryType;
+import com.example.multi_tanent.production.entity.*;
 import com.example.multi_tanent.production.enums.ItemType;
 import com.example.multi_tanent.production.repository.*;
 import com.example.multi_tanent.spersusers.enitity.Tenant;
 import com.example.multi_tanent.spersusers.repository.LocationRepository;
 import com.example.multi_tanent.spersusers.repository.TenantRepository;
+import com.example.multi_tanent.tenant.service.FileStorageService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
@@ -20,8 +23,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import org.apache.poi.ss.usermodel.*;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -42,6 +43,9 @@ public class ProSemiFinishedService {
     private final ProSubCategoryRepository subCategoryRepository;
     private final ProUnitRepository unitRepository;
     private final ProTaxRepository taxRepository;
+    private final FileStorageService fileStorageService;
+    private final BarcodeService barcodeService;
+    private final ProInventoryTypeRepository inventoryTypeRepository;
 
     private Tenant getCurrentTenant() {
         String tenantId = TenantContext.getTenantId();
@@ -58,7 +62,27 @@ public class ProSemiFinishedService {
 
         ProSemifinished semiFinished = new ProSemifinished();
         mapRequestToEntity(request, semiFinished, tenant);
+
+        // Handle Barcode
+        String barcode = request.getBarcode();
+        if (barcode == null || barcode.trim().isEmpty() || "null".equalsIgnoreCase(barcode.trim())) {
+            barcode = generateAutoBarcode(request.getItemCode());
+        }
+        semiFinished.setBarcode(barcode);
+
+        // Generate and Save Barcode Image
+        String barcodeImgUrl = generateAndSaveBarcodeImage(barcode, request.getName());
+        semiFinished.setBarcodeImgUrl(barcodeImgUrl);
+
+        // Handle Image Upload
+        if (request.getImageFile() != null && !request.getImageFile().isEmpty()) {
+            String subDir = "semi-finished/" + System.currentTimeMillis();
+            String path = fileStorageService.storeFile(request.getImageFile(), subDir, true);
+            semiFinished.setPicturePath(path);
+        }
+
         ProSemifinished savedEntity = semiFinishedRepository.save(semiFinished);
+        initializeLazyFields(savedEntity);
         return ProSemiFinishedResponse.fromEntity(savedEntity);
     }
 
@@ -66,24 +90,29 @@ public class ProSemiFinishedService {
     public Page<ProSemiFinishedResponse> getAll(Pageable pageable) {
         Long tenantId = getCurrentTenant().getId();
         return semiFinishedRepository.findByTenantId(tenantId, pageable)
-                .map(ProSemiFinishedResponse::fromEntity);
+                .map(entity -> {
+                    initializeLazyFields(entity);
+                    return ProSemiFinishedResponse.fromEntity(entity);
+                });
     }
 
     @Transactional(readOnly = true)
     public ProSemiFinishedResponse getById(Long id) {
         Long tenantId = getCurrentTenant().getId();
-        return semiFinishedRepository.findByTenantIdAndId(tenantId, id)
-                .map(ProSemiFinishedResponse::fromEntity)
+        ProSemifinished entity = semiFinishedRepository.findByTenantIdAndId(tenantId, id)
                 .orElseThrow(() -> new EntityNotFoundException("Semi-finished good not found with id: " + id));
+        initializeLazyFields(entity);
+        return ProSemiFinishedResponse.fromEntity(entity);
     }
 
     @Transactional(readOnly = true)
     public ProSemiFinishedResponse getByItemCode(String itemCode) {
         Long tenantId = getCurrentTenant().getId();
-        return semiFinishedRepository.findByTenantIdAndItemCodeIgnoreCase(tenantId, itemCode)
-                .map(ProSemiFinishedResponse::fromEntity)
+        ProSemifinished entity = semiFinishedRepository.findByTenantIdAndItemCodeIgnoreCase(tenantId, itemCode)
                 .orElseThrow(
                         () -> new EntityNotFoundException("Semi-finished good not found with item code: " + itemCode));
+        initializeLazyFields(entity);
+        return ProSemiFinishedResponse.fromEntity(entity);
     }
 
     public ProSemiFinishedResponse update(Long id, ProSemiFinishedRequest request) {
@@ -98,7 +127,27 @@ public class ProSemiFinishedService {
         }
 
         mapRequestToEntity(request, semiFinished, tenant);
+
+        // Handle Image Upload (Update)
+        if (request.getImageFile() != null && !request.getImageFile().isEmpty()) {
+            String subDir = "semi-finished/" + System.currentTimeMillis();
+            String path = fileStorageService.storeFile(request.getImageFile(), subDir, true);
+            semiFinished.setPicturePath(path);
+        }
+
+        // Handle Barcode Update if needed, though typically barcode shouldn't change
+        // easily.
+        // Assuming we allow updating barcode if provided.
+        if (request.getBarcode() != null && !request.getBarcode().trim().isEmpty()
+                && !"null".equalsIgnoreCase(request.getBarcode().trim())
+                && !request.getBarcode().equals(semiFinished.getBarcode())) {
+            semiFinished.setBarcode(request.getBarcode());
+            String barcodeImgUrl = generateAndSaveBarcodeImage(request.getBarcode(), request.getName());
+            semiFinished.setBarcodeImgUrl(barcodeImgUrl);
+        }
+
         ProSemifinished savedEntity = semiFinishedRepository.save(semiFinished);
+        initializeLazyFields(savedEntity);
         return ProSemiFinishedResponse.fromEntity(savedEntity);
     }
 
@@ -107,6 +156,32 @@ public class ProSemiFinishedService {
             throw new EntityNotFoundException("Semi-finished good not found with id: " + id);
         }
         semiFinishedRepository.deleteById(id);
+    }
+
+    public org.springframework.core.io.Resource getSemiFinishedImage(Long id) {
+        Long tenantId = getCurrentTenant().getId();
+        ProSemifinished entity = semiFinishedRepository.findByTenantIdAndId(tenantId, id)
+                .orElseThrow(() -> new EntityNotFoundException("Semi-finished good not found"));
+
+        String path = entity.getPicturePath();
+        if (path == null || path.isEmpty()) {
+            throw new RuntimeException("No image found for this semi-finished good");
+        }
+
+        return fileStorageService.loadFileAsResource(path, true);
+    }
+
+    public org.springframework.core.io.Resource getSemiFinishedBarcodeImage(Long id) {
+        Long tenantId = getCurrentTenant().getId();
+        ProSemifinished entity = semiFinishedRepository.findByTenantIdAndId(tenantId, id)
+                .orElseThrow(() -> new EntityNotFoundException("Semi-finished good not found"));
+
+        String path = entity.getBarcodeImgUrl();
+        if (path == null || path.isEmpty()) {
+            throw new RuntimeException("No barcode image found for this semi-finished good");
+        }
+
+        return fileStorageService.loadFileAsResource(path, true);
     }
 
     public List<String> bulkCreate(MultipartFile file) throws IOException {
@@ -140,8 +215,14 @@ public class ProSemiFinishedService {
                     request.setItemCode(itemCode);
                     request.setName(name);
                     request.setDescription(formatter.formatCellValue(row.getCell(2)));
-                    request.setInventoryType(parseEnum(InventoryType.class, formatter.formatCellValue(row.getCell(3)),
-                            InventoryType.SEMI_FINISHED_GOOD));
+                    String inventoryTypeName = formatter.formatCellValue(row.getCell(3));
+                    ProInventoryType inventoryType = inventoryTypeRepository
+                            .findByNameAndTenantId(inventoryTypeName, tenant.getId())
+                            .orElse(null);
+                    // If not found, maybe create or default? For bulk upload, failing or leaving
+                    // null is safer if strict.
+                    // Assuming null is allowed initially or handled later.
+                    request.setInventoryTypeId(inventoryType != null ? inventoryType.getId() : null);
                     request.setItemType(
                             parseEnum(ItemType.class, formatter.formatCellValue(row.getCell(4)), ItemType.PRODUCT));
                     request.setForPurchase(parseBoolean(formatter.formatCellValue(row.getCell(5))));
@@ -164,6 +245,12 @@ public class ProSemiFinishedService {
 
                     ProSemifinished entity = new ProSemifinished();
                     mapRequestToEntity(request, entity, tenant);
+
+                    // Generate barcode for bulk upload too
+                    String bc = generateAutoBarcode(itemCode);
+                    entity.setBarcode(bc);
+                    entity.setBarcodeImgUrl(generateAndSaveBarcodeImage(bc, name));
+
                     semiFinishedRepository.save(entity);
 
                 } catch (Exception e) {
@@ -177,7 +264,8 @@ public class ProSemiFinishedService {
     public ResponseEntity<byte[]> generateBulkUploadTemplate() throws IOException {
         String[] headers = {
                 "Item Code*", "Name*", "Description",
-                "Inventory Type (SEMI_FINISHED_GOOD)", "Item Type (PRODUCT, SERVICE)",
+                "Item Code*", "Name*", "Description",
+                "Inventory Type Name", "Item Type (PRODUCT, SERVICE)",
                 "For Purchase (true/false)", "For Sales (true/false)",
                 "Is Roll (true/false)", "Is Scrap Item (true/false)",
                 "Unit Relation", "Wastage %", "Reorder Limit",
@@ -218,7 +306,7 @@ public class ProSemiFinishedService {
                 "For Purchase", "For Sales", "Is Roll", "Is Scrap Item",
                 "Unit Relation", "Wastage %", "Reorder Limit",
                 "Purchase Price", "Sales Price", "Tax Inclusive",
-                "Category", "Sub-Category", "Issue Unit", "Purchase Unit", "Tax", "Location"
+                "Category", "Sub-Category", "Issue Unit", "Purchase Unit", "Tax", "Location", "Barcode"
         };
 
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -243,7 +331,7 @@ public class ProSemiFinishedService {
                 row.createCell(col++).setCellValue(item.getName());
                 row.createCell(col++).setCellValue(item.getDescription());
                 row.createCell(col++)
-                        .setCellValue(item.getInventoryType() != null ? item.getInventoryType().name() : "");
+                        .setCellValue(item.getInventoryType() != null ? item.getInventoryType().getName() : "");
                 row.createCell(col++).setCellValue(item.getItemType() != null ? item.getItemType().name() : "");
                 row.createCell(col++).setCellValue(item.isForPurchase());
                 row.createCell(col++).setCellValue(item.isForSales());
@@ -268,6 +356,7 @@ public class ProSemiFinishedService {
                         .setCellValue(item.getPurchaseUnit() != null ? item.getPurchaseUnit().getName() : "");
                 row.createCell(col++).setCellValue(item.getTax() != null ? item.getTax().getCode() : "");
                 row.createCell(col++).setCellValue(item.getLocation() != null ? item.getLocation().getName() : "");
+                row.createCell(col++).setCellValue(item.getBarcode());
             }
 
             workbook.write(out);
@@ -320,8 +409,11 @@ public class ProSemiFinishedService {
         entity.setItemCode(request.getItemCode());
         entity.setName(request.getName());
         entity.setDescription(request.getDescription());
-        entity.setInventoryType(
-                request.getInventoryType() != null ? request.getInventoryType() : InventoryType.SEMI_FINISHED_GOOD);
+        if (request.getInventoryTypeId() != null) {
+            entity.setInventoryType(inventoryTypeRepository.findById(request.getInventoryTypeId()).orElse(null));
+        } else {
+            entity.setInventoryType(null);
+        }
         entity.setItemType(request.getItemType() != null ? request.getItemType() : ItemType.PRODUCT);
         entity.setForPurchase(request.isForPurchase());
         entity.setForSales(request.isForSales());
@@ -370,5 +462,28 @@ public class ProSemiFinishedService {
         } else {
             entity.setTax(null);
         }
+    }
+
+    private String generateAutoBarcode(String itemCode) {
+        return "BC-" + itemCode + "-" + System.currentTimeMillis();
+    }
+
+    private String generateAndSaveBarcodeImage(String barcodeText, String productName) {
+        byte[] barcodeImage = barcodeService.generateBarcodeImage(barcodeText, 300, 100);
+        String subDir = "semi-finished/barcode";
+        String filename = productName.replaceAll("[^a-zA-Z0-9.-]", "_") + "_" + barcodeText + "_"
+                + System.currentTimeMillis() + ".png";
+        return fileStorageService.storeFile(barcodeImage, subDir, filename);
+    }
+
+    private void initializeLazyFields(ProSemifinished entity) {
+        if (entity == null)
+            return;
+        org.hibernate.Hibernate.initialize(entity.getCategory());
+        org.hibernate.Hibernate.initialize(entity.getSubCategory());
+        org.hibernate.Hibernate.initialize(entity.getLocation());
+        org.hibernate.Hibernate.initialize(entity.getIssueUnit());
+        org.hibernate.Hibernate.initialize(entity.getPurchaseUnit());
+        org.hibernate.Hibernate.initialize(entity.getTax());
     }
 }

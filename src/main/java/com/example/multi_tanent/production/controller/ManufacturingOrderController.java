@@ -3,6 +3,8 @@ package com.example.multi_tanent.production.controller;
 import com.example.multi_tanent.production.dto.ManufacturingOrderFileResponse;
 import com.example.multi_tanent.production.dto.ManufacturingOrderRequest;
 import com.example.multi_tanent.production.dto.ManufacturingOrderResponse;
+import com.example.multi_tanent.production.dto.ManufacturingOrderUpdateRequest;
+import com.example.multi_tanent.production.enums.ManufacturingOrderStatus;
 import com.example.multi_tanent.production.services.ManufacturingOrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +40,13 @@ public class ManufacturingOrderController {
         return ResponseEntity.ok(service.getAll(pageable, search, status, fromDate, toDate));
     }
 
+    @GetMapping("/assigned-to/{employeeId}")
+    public ResponseEntity<Page<ManufacturingOrderResponse>> getByAssignedEmployee(
+            @PathVariable Long employeeId,
+            @PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(service.getByAssignedEmployee(employeeId, pageable));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ManufacturingOrderResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getById(id));
@@ -47,6 +56,18 @@ public class ManufacturingOrderController {
     public ResponseEntity<ManufacturingOrderResponse> update(@PathVariable Long id,
             @Valid @RequestBody ManufacturingOrderRequest request) {
         return ResponseEntity.ok(service.update(id, request));
+    }
+
+    @PutMapping("/{id}/production-details")
+    public ResponseEntity<ManufacturingOrderResponse> updateProductionDetails(@PathVariable Long id,
+            @RequestBody ManufacturingOrderUpdateRequest request) {
+        return ResponseEntity.ok(service.updateProductionDetails(id, request));
+    }
+
+    @PutMapping("/{id}/status")
+    public ResponseEntity<ManufacturingOrderResponse> updateStatus(@PathVariable Long id,
+            @RequestParam ManufacturingOrderStatus status) {
+        return ResponseEntity.ok(service.updateStatus(id, status));
     }
 
     @DeleteMapping("/{id}")

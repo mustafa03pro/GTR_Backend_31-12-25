@@ -1,14 +1,14 @@
 master:
   datasource:
-    url: jdbc:mysql://localhost:3306/master_db
+    url: jdbc:mysql://localhost:3306/master_db1 
     username: root
-    password: Sajid7254@
+    password: mustafa123@
 
 provisioning:
   datasource:
     host: localhost
     username: root
-    password: Sajid7254@
+    password: mustafa123@
     port: 3306
 
 spring:
@@ -16,6 +16,9 @@ spring:
     defer-datasource-initialization: true
     open-in-view: true
     show-sql: true
+    properties:
+      hibernate:
+        ddl-auto: update
   sql:
     init:
       mode: never

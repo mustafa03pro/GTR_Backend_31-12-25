@@ -11,10 +11,13 @@ import com.example.multi_tanent.purchases.entity.PurPurchaseOrder;
 
 import jakarta.persistence.LockModeType;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface PurPurchaseOrderRepository extends JpaRepository<PurPurchaseOrder, Long> {
     Page<PurPurchaseOrder> findByTenantId(Long tenantId, Pageable pageable);
+
+    List<PurPurchaseOrder> findByTenantId(Long tenantId);
 
     Optional<PurPurchaseOrder> findByIdAndTenantId(Long id, Long tenantId);
 

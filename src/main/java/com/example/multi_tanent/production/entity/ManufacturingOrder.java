@@ -11,7 +11,10 @@ import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import com.example.multi_tanent.production.enums.Shift;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,8 +55,31 @@ public class ManufacturingOrder {
     private String referenceNo;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "item_id", nullable = false)
+    @JoinColumn(name = "item_id", nullable = true)
     private ProSemifinished item;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "raw_material_id")
+    private ProRawMaterials proRawMaterial;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "finished_good_id")
+    private ProFinishedGood proFinishedGood;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "crm_product_id")
+    private com.example.multi_tanent.crm.entity.CrmSalesProduct crmProduct;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    private ProCategory category;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sub_category_id")
+    private ProSubCategory subCategory;
+
+    @Column(name = "wastage", precision = 19, scale = 4)
+    private BigDecimal wastage;
 
     @Column(name = "quantity", precision = 19, scale = 4)
     @Builder.Default
@@ -92,6 +118,29 @@ public class ManufacturingOrder {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "bom_id")
     private BomSemiFinished bom;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "bom_finished_good_id")
+    private BomFinishedGood bomFinishedGood;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "shift")
+    private Shift shift;
+
+    @Column(name = "production_date")
+    private LocalDate productionDate;
+
+    @Column(name = "start_time")
+    private LocalTime startTime;
+
+    @Column(name = "end_time")
+    private LocalTime endTime;
+
+    @Column(name = "finished_quantity", precision = 19, scale = 4)
+    private BigDecimal finishedQuantity;
+
+    @Column(name = "remarks", columnDefinition = "TEXT")
+    private String remarks;
 
     @OneToMany(mappedBy = "manufacturingOrder", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default

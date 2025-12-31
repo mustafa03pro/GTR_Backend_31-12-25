@@ -98,7 +98,7 @@ public class PurPurchaseOrderController {
     @GetMapping
     public ResponseEntity<Page<PurPurchaseOrderResponse>> list(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "createdAt,desc") String sort) {
 
         Sort s = Sort.by(Sort.Direction.DESC, "createdAt");
@@ -132,6 +132,11 @@ public class PurPurchaseOrderController {
     @PostMapping("/{id}/convert-to-bill")
     public ResponseEntity<PurPurchaseInvoiceResponse> convertToBill(@PathVariable Long id) {
         return ResponseEntity.ok(service.convertToBill(id));
+    }
+
+    @PostMapping("/{id}/convert-to-payment")
+    public ResponseEntity<PurPurchasePaymentResponse> convertToPayment(@PathVariable Long id) {
+        return ResponseEntity.ok(service.convertToPayment(id));
     }
 
     /**

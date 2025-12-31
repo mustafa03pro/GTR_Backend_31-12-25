@@ -11,5 +11,7 @@ import java.util.Optional;
 public interface PurPurchasePaymentRepository extends JpaRepository<PurPurchasePayment, Long> {
     Page<PurPurchasePayment> findByTenantId(Long tenantId, Pageable pageable);
 
+    java.util.List<PurPurchasePayment> findByTenantId(Long tenantId);
+
     Optional<PurPurchasePayment> findByIdAndTenantId(Long id, Long tenantId);
 }

@@ -8,6 +8,9 @@ import java.math.BigDecimal;
 public class QuotationItemResponse {
     private Long id;
     private Long crmProductId;
+    private Long rawMaterialId;
+    private Long semiFinishedId;
+    private Long finishedGoodId;
     private String itemCode;
     private String itemName;
     private Long categoryId;

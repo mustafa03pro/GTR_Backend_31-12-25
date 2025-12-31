@@ -112,6 +112,9 @@ public class SecurityConfig {
             .requestMatchers("/api/sales/attachments/rental-quotations/**").permitAll()
             .requestMatchers("/api/sales/attachments/view").permitAll()
 
+            // Material Requisition Module Endpoints
+            .requestMatchers("/api/materials/**").authenticated()
+
             .anyRequest().authenticated() // Secure all other API endpoints by default
         )
         .addFilterBefore(spaRedirectFilter(), ChannelProcessingFilter.class)

@@ -4,6 +4,7 @@ import com.example.multi_tanent.config.TenantContext;
 import com.example.multi_tanent.production.dto.ManufacturingOrderFileResponse;
 import com.example.multi_tanent.production.dto.ManufacturingOrderRequest;
 import com.example.multi_tanent.production.dto.ManufacturingOrderResponse;
+import com.example.multi_tanent.production.dto.ManufacturingOrderUpdateRequest;
 import com.example.multi_tanent.production.entity.ManufacturingOrder;
 import com.example.multi_tanent.production.entity.ManufacturingOrderFile;
 import com.example.multi_tanent.production.enums.ManufacturingOrderStatus;
@@ -56,6 +57,13 @@ public class ManufacturingOrderService {
     private final EmployeeRepository employeeRepository;
     private final FileStorageService fileStorageService;
     private final com.example.multi_tanent.sales.repository.SalesOrderRepository salesOrderRepository;
+    private final com.example.multi_tanent.production.repository.ProRawMaterialsRepository rawMaterialRepository;
+    private final com.example.multi_tanent.production.repository.ProFinishedGoodRepository finishedGoodRepository;
+    private final com.example.multi_tanent.crm.repository.CrmSalesProductRepository crmProductRepository;
+    private final com.example.multi_tanent.production.repository.ProCategoryRepository categoryRepository;
+    private final com.example.multi_tanent.production.repository.ProSubCategoryRepository subCategoryRepository;
+    private final com.example.multi_tanent.production.repository.BomFinishedGoodRepository bomFinishedGoodRepository;
+    private final com.example.multi_tanent.materials.service.MaterialRequisionService materialRequisionService;
 
     private Tenant getCurrentTenant() {
         String tenantId = TenantContext.getTenantId();
@@ -96,7 +104,9 @@ public class ManufacturingOrderService {
                 mo.setStatus(ManufacturingOrderStatus.SCHEDULED);
                 mo.setProductionHouse(item.getLocation()); // Default to item location
 
-                createdOrders.add(OrderRepository.save(mo));
+                ManufacturingOrder savedMo = OrderRepository.save(mo);
+                createdOrders.add(savedMo);
+                materialRequisionService.createRequisitionFromMO(savedMo);
             }
             index++;
         }
@@ -117,6 +127,9 @@ public class ManufacturingOrderService {
         mapRequestToEntity(request, entity, tenant);
         ManufacturingOrder savedEntity = OrderRepository.save(entity);
 
+        // Auto-generate Material Requisition
+        materialRequisionService.createRequisitionFromMO(savedEntity);
+
         ManufacturingOrderResponse response = ManufacturingOrderResponse.fromEntity(savedEntity);
         enrichFileUrls(response);
         return response;
@@ -136,7 +149,6 @@ public class ManufacturingOrderService {
                 });
     }
 
-    @Transactional(value = "tenantTx", readOnly = true)
     public ManufacturingOrderResponse getById(Long id) {
         Long tenantId = getCurrentTenant().getId();
         ManufacturingOrder entity = OrderRepository.findByTenantIdAndId(tenantId, id)
@@ -144,6 +156,48 @@ public class ManufacturingOrderService {
         ManufacturingOrderResponse response = ManufacturingOrderResponse.fromEntity(entity);
         enrichFileUrls(response);
         return response;
+    }
+
+    @Transactional(value = "tenantTx", readOnly = true)
+    public Page<ManufacturingOrderResponse> getByAssignedEmployee(Long employeeId, Pageable pageable) {
+        Long tenantId = getCurrentTenant().getId();
+        return OrderRepository.findByTenantIdAndAssignToId(tenantId, employeeId, pageable)
+                .map(entity -> {
+                    ManufacturingOrderResponse resp = ManufacturingOrderResponse.fromEntity(entity);
+                    enrichFileUrls(resp);
+                    return resp;
+                });
+    }
+
+    public ManufacturingOrderResponse updateProductionDetails(Long id, ManufacturingOrderUpdateRequest request) {
+        Tenant tenant = getCurrentTenant();
+        ManufacturingOrder entity = OrderRepository.findByTenantIdAndId(tenant.getId(), id)
+                .orElseThrow(() -> new EntityNotFoundException("Manufacturing Order not found with id: " + id));
+
+        entity.setProductionDate(request.getProductionDate());
+        entity.setShift(request.getShift());
+        entity.setStartTime(request.getStartTime());
+        entity.setEndTime(request.getEndTime());
+        entity.setFinishedQuantity(request.getFinishedQuantity());
+        entity.setRemarks(request.getRemarks());
+
+        if (request.getAssignToId() != null) {
+            entity.setAssignTo(employeeRepository.findById(request.getAssignToId()).orElse(null));
+        }
+
+        ManufacturingOrder savedEntity = OrderRepository.save(entity);
+        return ManufacturingOrderResponse.fromEntity(savedEntity);
+    }
+
+    public ManufacturingOrderResponse updateStatus(Long id, ManufacturingOrderStatus status) {
+        Tenant tenant = getCurrentTenant();
+        ManufacturingOrder entity = OrderRepository.findByTenantIdAndId(tenant.getId(), id)
+                .orElseThrow(() -> new EntityNotFoundException("Manufacturing Order not found with id: " + id));
+
+        entity.setStatus(status);
+
+        ManufacturingOrder savedEntity = OrderRepository.save(entity);
+        return ManufacturingOrderResponse.fromEntity(savedEntity);
     }
 
     public ManufacturingOrderResponse update(Long id, ManufacturingOrderRequest request) {
@@ -255,6 +309,12 @@ public class ManufacturingOrderService {
         entity.setActualFinish(request.getActualFinish());
         entity.setBatchNo(request.getBatchNo());
         entity.setSamplingRequestStatus(request.getSamplingRequestStatus());
+        entity.setProductionDate(request.getProductionDate());
+        entity.setShift(request.getShift());
+        entity.setStartTime(request.getStartTime());
+        entity.setEndTime(request.getEndTime());
+        entity.setFinishedQuantity(request.getFinishedQuantity());
+        entity.setRemarks(request.getRemarks());
 
         if (request.getProductionHouseId() != null) {
             entity.setProductionHouse(locationRepository.findById(request.getProductionHouseId()).orElse(null));
@@ -265,12 +325,62 @@ public class ManufacturingOrderService {
         if (request.getItemId() != null) {
             entity.setItem(itemRepository.findById(request.getItemId())
                     .orElseThrow(() -> new EntityNotFoundException("Item not found with id: " + request.getItemId())));
+        } else {
+            entity.setItem(null);
         }
+
+        if (request.getRawMaterialId() != null) {
+            entity.setProRawMaterial(rawMaterialRepository.findById(request.getRawMaterialId())
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "Raw Material not found with id: " + request.getRawMaterialId())));
+        } else {
+            entity.setProRawMaterial(null);
+        }
+
+        if (request.getFinishedGoodId() != null) {
+            entity.setProFinishedGood(finishedGoodRepository.findById(request.getFinishedGoodId())
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "Finished Good not found with id: " + request.getFinishedGoodId())));
+        } else {
+            entity.setProFinishedGood(null);
+        }
+
+        if (request.getCrmProductId() != null) {
+            entity.setCrmProduct(crmProductRepository.findById(request.getCrmProductId())
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "CRM Product not found with id: " + request.getCrmProductId())));
+        } else {
+            entity.setCrmProduct(null);
+        }
+
+        if (request.getCategoryId() != null) {
+            entity.setCategory(categoryRepository.findById(request.getCategoryId())
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "Category not found with id: " + request.getCategoryId())));
+        } else {
+            entity.setCategory(null);
+        }
+
+        if (request.getSubCategoryId() != null) {
+            entity.setSubCategory(subCategoryRepository.findById(request.getSubCategoryId())
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "SubCategory not found with id: " + request.getSubCategoryId())));
+        } else {
+            entity.setSubCategory(null);
+        }
+
+        entity.setWastage(request.getWastage());
 
         if (request.getBomId() != null) {
             entity.setBom(bomRepository.findById(request.getBomId()).orElse(null));
         } else {
             entity.setBom(null);
+        }
+
+        if (request.getBomFinishedGoodId() != null) {
+            entity.setBomFinishedGood(bomFinishedGoodRepository.findById(request.getBomFinishedGoodId()).orElse(null));
+        } else {
+            entity.setBomFinishedGood(null);
         }
 
         if (request.getCustomerId() != null) {
@@ -362,12 +472,12 @@ public class ManufacturingOrderService {
                             ? detail.getRawMaterial().getIssueUnit().getName()
                             : "";
                     rate = detail.getRawMaterial().getPurchasePrice(); // or costing price
-                } else if (detail.getChildSemiFinished() != null) {
-                    componentName = detail.getChildSemiFinished().getName();
-                    uom = detail.getChildSemiFinished().getIssueUnit() != null
-                            ? detail.getChildSemiFinished().getIssueUnit().getName()
+                } else if (detail.getSemiFinished() != null) {
+                    componentName = detail.getSemiFinished().getName();
+                    uom = detail.getSemiFinished().getIssueUnit() != null
+                            ? detail.getSemiFinished().getIssueUnit().getName()
                             : "";
-                    rate = detail.getChildSemiFinished().getPurchasePrice(); // or sales/cost
+                    rate = detail.getSemiFinished().getPurchasePrice(); // or sales/cost
                 }
 
                 row.createCell(2).setCellValue(componentName);

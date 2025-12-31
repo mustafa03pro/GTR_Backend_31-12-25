@@ -90,5 +90,7 @@ public class EmployeeProfileController {
         profile.setOffice(request.getOffice());
         profile.setMolId(request.getMolId());
         profile.setPaymentMethod(request.getPaymentMethod());
+        profile.setLaborCardExpiry(request.getLaborCardExpiry());
+        profile.setNationality(request.getNationality());
     }
 }

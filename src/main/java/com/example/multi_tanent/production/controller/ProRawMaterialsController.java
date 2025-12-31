@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -25,9 +26,11 @@ public class ProRawMaterialsController {
 
     private final ProRawMaterialsService service;
 
-    @PostMapping
-    public ResponseEntity<ProRawMaterialsResponse> create(@Valid @RequestBody ProRawMaterialsRequest request) {
-        return new ResponseEntity<>(service.create(request), HttpStatus.CREATED);
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ProRawMaterialsResponse> create(
+            @Valid @ModelAttribute ProRawMaterialsRequest request,
+            @RequestPart(value = "image", required = false) MultipartFile image) {
+        return new ResponseEntity<>(service.create(request, image), HttpStatus.CREATED);
     }
 
     @GetMapping
@@ -45,9 +48,18 @@ public class ProRawMaterialsController {
         return ResponseEntity.ok(service.getByItemCode(itemCode));
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<ProRawMaterialsResponse> update(@PathVariable Long id, @Valid @RequestBody ProRawMaterialsRequest request) {
-        return ResponseEntity.ok(service.update(id, request));
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ProRawMaterialsResponse> update(
+            @PathVariable Long id,
+            @Valid @ModelAttribute ProRawMaterialsRequest request,
+            @RequestPart(value = "image", required = false) MultipartFile image) {
+        return ResponseEntity.ok(service.update(id, request, image));
+    }
+
+    @PutMapping("/{id}/stock-quantity")
+    public ResponseEntity<ProRawMaterialsResponse> updateStockQuantity(@PathVariable Long id,
+            @RequestParam java.math.BigDecimal quantity) {
+        return ResponseEntity.ok(service.updateStockQuantity(id, quantity));
     }
 
     @DeleteMapping("/{id}")
@@ -69,13 +81,62 @@ public class ProRawMaterialsController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
             }
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to process file: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Failed to process file: " + e.getMessage());
         }
     }
 
     @GetMapping("/bulk-template")
     public ResponseEntity<byte[]> downloadBulkTemplate() throws java.io.IOException {
         return service.generateBulkUploadTemplate();
+    }
+
+    @GetMapping("/view-file")
+    public ResponseEntity<org.springframework.core.io.Resource> viewFile(@RequestParam String path) {
+        org.springframework.core.io.Resource resource = service.loadFile(path);
+        String contentType = "application/octet-stream";
+        try {
+            contentType = java.nio.file.Files.probeContentType(resource.getFile().toPath());
+        } catch (Exception ex) {
+            // fallback
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\"" + resource.getFilename() + "\"")
+                .body(resource);
+    }
+
+    @GetMapping("/{id}/image")
+    public ResponseEntity<org.springframework.core.io.Resource> getRawMaterialImage(@PathVariable Long id) {
+        org.springframework.core.io.Resource resource = service.getRawMaterialImage(id);
+        String contentType = "application/octet-stream";
+        try {
+            contentType = java.nio.file.Files.probeContentType(resource.getFile().toPath());
+        } catch (Exception ex) {
+            // fallback
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\"" + resource.getFilename() + "\"")
+                .body(resource);
+    }
+
+    @GetMapping("/{id}/barcode-image")
+    public ResponseEntity<org.springframework.core.io.Resource> getRawMaterialBarcodeImage(@PathVariable Long id) {
+        org.springframework.core.io.Resource resource = service.getRawMaterialBarcodeImage(id);
+        String contentType = "image/png";
+        try {
+            contentType = java.nio.file.Files.probeContentType(resource.getFile().toPath());
+        } catch (Exception ex) {
+            // fallback
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\"" + resource.getFilename() + "\"")
+                .body(resource);
     }
 
     @GetMapping("/export")

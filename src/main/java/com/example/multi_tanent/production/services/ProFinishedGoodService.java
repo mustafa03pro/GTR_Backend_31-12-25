@@ -89,7 +89,10 @@ public class ProFinishedGoodService {
         }
 
         ProFinishedGood saved = proFinishedGoodRepository.save(entity);
-        return ProFinishedGoodResponse.fromEntity(saved);
+        // Reload with relations eager fetch
+        ProFinishedGood reloaded = proFinishedGoodRepository.findByIdWithRelations(tenantId, saved.getId())
+                .orElse(saved);
+        return ProFinishedGoodResponse.fromEntity(reloaded);
     }
 
     @Transactional
@@ -114,19 +117,25 @@ public class ProFinishedGoodService {
         }
 
         ProFinishedGood saved = proFinishedGoodRepository.save(entity);
-        return ProFinishedGoodResponse.fromEntity(saved);
+        // Reload with relations eager fetch
+        ProFinishedGood reloaded = proFinishedGoodRepository.findByIdWithRelations(tenantId, saved.getId())
+                .orElse(saved);
+        return ProFinishedGoodResponse.fromEntity(reloaded);
     }
 
+    @Transactional(readOnly = true)
     public List<ProFinishedGoodResponse> getAllFinishedGoods() {
         Long tenantId = getCurrentTenantId();
         return proFinishedGoodRepository.findByTenantId(tenantId).stream()
+                .peek(this::initializeLazyFields)
                 .map(ProFinishedGoodResponse::fromEntity)
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public ProFinishedGoodResponse getFinishedGoodById(Long id) {
         Long tenantId = getCurrentTenantId();
-        return proFinishedGoodRepository.findByTenantIdAndId(tenantId, id)
+        return proFinishedGoodRepository.findByIdWithRelations(tenantId, id)
                 .map(ProFinishedGoodResponse::fromEntity)
                 .orElseThrow(() -> new RuntimeException("Finished Good not found"));
     }
@@ -358,5 +367,16 @@ public class ProFinishedGoodService {
             case BOOLEAN -> String.valueOf(cell.getBooleanCellValue());
             default -> "";
         };
+    }
+
+    private void initializeLazyFields(ProFinishedGood entity) {
+        if (entity == null)
+            return;
+        org.hibernate.Hibernate.initialize(entity.getCategory());
+        org.hibernate.Hibernate.initialize(entity.getSubCategory());
+        org.hibernate.Hibernate.initialize(entity.getLocation());
+        org.hibernate.Hibernate.initialize(entity.getIssueUnit());
+        org.hibernate.Hibernate.initialize(entity.getPurchaseUnit());
+        org.hibernate.Hibernate.initialize(entity.getTax());
     }
 }

@@ -14,7 +14,11 @@ public interface ManufacturingOrderRepository
         extends JpaRepository<ManufacturingOrder, Long>, JpaSpecificationExecutor<ManufacturingOrder> {
     Page<ManufacturingOrder> findByTenantId(Long tenantId, Pageable pageable);
 
+    java.util.List<ManufacturingOrder> findByTenantId(Long tenantId);
+
     Optional<ManufacturingOrder> findByTenantIdAndId(Long tenantId, Long id);
 
     boolean existsByTenantIdAndMoNumber(Long tenantId, String moNumber);
+
+    Page<ManufacturingOrder> findByTenantIdAndAssignToId(Long tenantId, Long assignToId, Pageable pageable);
 }

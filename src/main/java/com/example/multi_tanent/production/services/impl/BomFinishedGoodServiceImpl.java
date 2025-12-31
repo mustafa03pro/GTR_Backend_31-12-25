@@ -87,7 +87,8 @@ public class BomFinishedGoodServiceImpl implements BomFinishedGoodService {
     public BomFinishedGoodResponse getById(Long id) {
         Long tenantId = getCurrentTenantId();
         BomFinishedGood entity = repository.findByTenantIdAndId(tenantId, id)
-                .orElseThrow(() -> new EntityNotFoundException("BOM not found"));
+                .orElseThrow(
+                        () -> new EntityNotFoundException("BOM not found for ID: " + id + " and Tenant: " + tenantId));
         return toResponse(entity);
     }
 

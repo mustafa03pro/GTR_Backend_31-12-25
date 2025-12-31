@@ -18,7 +18,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -104,7 +103,7 @@ public class PayrollService {
             // Let's apply Proration for Earnings if payableDays < totalDays
 
             if (structComp.getSalaryComponent().getType() == SalaryComponentType.EARNING &&
-                    structComp.getSalaryComponent().isPartOfGrossSalary()) { // Assuming logic
+                    Boolean.TRUE.equals(structComp.getSalaryComponent().getIsPartOfGrossSalary())) { // Assuming logic
                 // Proration logic: Amount * (Payable / Total)
                 if (payslip.getPayableDays().compareTo(BigDecimal.valueOf(payslip.getTotalDaysInMonth())) < 0) {
                     amount = amount.multiply(payslip.getPayableDays())

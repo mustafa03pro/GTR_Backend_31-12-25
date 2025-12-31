@@ -16,4 +16,7 @@ public class SalesOrderItemRequest {
     private BigDecimal taxValue;
     private boolean isTaxExempt;
     private BigDecimal taxPercentage;
+    private Long rawMaterialId;
+    private Long semiFinishedId;
+    private Long finishedGoodId;
 }

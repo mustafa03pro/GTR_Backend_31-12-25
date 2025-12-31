@@ -45,7 +45,7 @@ public class ProductionScheduleController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ProductionSchedule>> getSchedules(
+    public ResponseEntity<List<com.example.multi_tanent.production.dto.ProductionScheduleResponse>> getSchedules(
             @RequestParam("start") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime start,
             @RequestParam("end") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime end,
             @RequestParam(value = "workGroupId", required = false) Long workGroupId,

@@ -9,6 +9,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -24,8 +26,8 @@ public class ProSemiFinishedController {
 
     private final ProSemiFinishedService service;
 
-    @PostMapping
-    public ResponseEntity<ProSemiFinishedResponse> create(@Valid @RequestBody ProSemiFinishedRequest request) {
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ProSemiFinishedResponse> create(@Valid @ModelAttribute ProSemiFinishedRequest request) {
         return new ResponseEntity<>(service.create(request), HttpStatus.CREATED);
     }
 
@@ -44,9 +46,9 @@ public class ProSemiFinishedController {
         return ResponseEntity.ok(service.getByItemCode(itemCode));
     }
 
-    @PutMapping("/{id}")
+    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ProSemiFinishedResponse> update(@PathVariable Long id,
-            @Valid @RequestBody ProSemiFinishedRequest request) {
+            @Valid @ModelAttribute ProSemiFinishedRequest request) {
         return ResponseEntity.ok(service.update(id, request));
     }
 
@@ -82,5 +84,39 @@ public class ProSemiFinishedController {
     @GetMapping("/export")
     public ResponseEntity<byte[]> exportAll() throws java.io.IOException {
         return service.exportAll();
+    }
+
+    @GetMapping("/{id}/image")
+    public ResponseEntity<org.springframework.core.io.Resource> getSemiFinishedImage(@PathVariable Long id) {
+        org.springframework.core.io.Resource resource = service.getSemiFinishedImage(id);
+
+        String contentType = "application/octet-stream";
+        try {
+            contentType = java.nio.file.Files.probeContentType(resource.getFile().toPath());
+        } catch (Exception ex) {
+            // fallback
+        }
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+                .body(resource);
+    }
+
+    @GetMapping("/{id}/barcode-image")
+    public ResponseEntity<org.springframework.core.io.Resource> getSemiFinishedBarcodeImage(@PathVariable Long id) {
+        org.springframework.core.io.Resource resource = service.getSemiFinishedBarcodeImage(id);
+
+        String contentType = "image/png"; // Barcodes are usually PNGs from our service
+        try {
+            contentType = java.nio.file.Files.probeContentType(resource.getFile().toPath());
+        } catch (Exception ex) {
+            // fallback
+        }
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+                .body(resource);
     }
 }

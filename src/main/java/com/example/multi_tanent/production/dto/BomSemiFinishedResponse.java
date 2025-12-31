@@ -16,7 +16,11 @@ public class BomSemiFinishedResponse {
     private Long id;
     private ProSemiFinishedResponse item;
     private String bomName;
-    private boolean isLocked;
+    private Boolean isLocked;
+    private java.math.BigDecimal quantity;
+    private ProcessSemiFinishedResponse routing;
+    private java.math.BigDecimal approximateCost;
+    private Boolean isActive;
     private List<BomSemiFinishedDetailResponse> details;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;

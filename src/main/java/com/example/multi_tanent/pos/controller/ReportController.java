@@ -74,4 +74,147 @@ public class ReportController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
         return ResponseEntity.ok(reportService.getClosingReports(fromDate, toDate));
     }
+
+    @GetMapping("/sales-support-report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<List<com.example.multi_tanent.pos.dto.report.SalesSupportReportItemDto>> getSalesSupportReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long storeId) {
+        return ResponseEntity.ok(reportService.getSalesSupportReport(fromDate, toDate, storeId));
+    }
+
+    @GetMapping("/sales-payment-report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<List<com.example.multi_tanent.pos.dto.report.SalesPaymentReportItemDto>> getSalesPaymentReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long storeId,
+            @RequestParam(required = false) String paymentMethod) {
+        return ResponseEntity.ok(reportService.getSalesPaymentReport(fromDate, toDate, storeId, paymentMethod));
+    }
+
+    @PostMapping("/user-transfer")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<String> transferUserActivity(
+            @RequestBody com.example.multi_tanent.pos.dto.report.UserTransferRequestDto request) {
+        reportService.transferUserActivity(request);
+        return ResponseEntity.ok("User activity transferred successfully.");
+    }
+
+    @GetMapping("/sales-source-report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<List<com.example.multi_tanent.pos.dto.report.SalesSourceReportItemDto>> getSalesSourceReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long storeId,
+            @RequestParam(required = false) String source,
+            @RequestParam(required = false) String reference) {
+        return ResponseEntity.ok(reportService.getSalesSourceReport(fromDate, toDate, storeId, source, reference));
+    }
+
+    @GetMapping("/total-sales-report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<List<com.example.multi_tanent.pos.dto.report.TotalSalesReportItemDto>> getTotalSalesReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long storeId) {
+        return ResponseEntity.ok(reportService.getTotalSalesReport(fromDate, toDate, storeId));
+    }
+
+    @GetMapping("/sales-status-report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<Object> getSalesStatusReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) String status) {
+        return ResponseEntity.ok(reportService.getSalesStatusReport(fromDate, toDate, status));
+    }
+
+    @GetMapping("/delivery-driver-report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<List<com.example.multi_tanent.pos.dto.report.DeliveryDriverReportItemDto>> getDeliveryDriverReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long driverId) {
+        return ResponseEntity.ok(reportService.getDeliveryDriverReport(fromDate, toDate, driverId));
+    }
+
+    @GetMapping("/sales-forecasting-report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<List<com.example.multi_tanent.pos.dto.report.SalesForecastingReportItemDto>> getSalesForecastingReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long storeId) {
+        return ResponseEntity.ok(reportService.getSalesForecastingReport(fromDate, toDate, storeId));
+    }
+
+    @GetMapping("/sales-discount-report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<List<com.example.multi_tanent.pos.dto.report.SalesDiscountReportItemDto>> getSalesDiscountReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long storeId,
+            @RequestParam(required = false) String discountType) {
+        return ResponseEntity.ok(reportService.getSalesDiscountReport(fromDate, toDate, storeId, discountType));
+    }
+
+    @GetMapping("/cancellation-report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<List<com.example.multi_tanent.pos.dto.report.CancellationReportItemDto>> getCancellationReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long storeId) {
+        return ResponseEntity.ok(reportService.getCancellationReport(fromDate, toDate, storeId));
+    }
+
+    @GetMapping("/void-report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<List<com.example.multi_tanent.pos.dto.report.VoidReportItemDto>> getVoidReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long storeId) {
+        return ResponseEntity.ok(reportService.getVoidReport(fromDate, toDate, storeId));
+    }
+
+    @GetMapping("/item-movement-report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<List<com.example.multi_tanent.pos.dto.report.ItemMovementReportItemDto>> getItemMovementReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long storeId,
+            @RequestParam(required = false) String itemName) {
+        return ResponseEntity.ok(reportService.getItemMovementReport(fromDate, toDate, storeId, itemName));
+    }
+
+    @GetMapping("/slow-selling-report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<List<com.example.multi_tanent.pos.dto.report.SlowSellingReportItemDto>> getSlowSellingReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long storeId,
+            @RequestParam(required = false, defaultValue = "By Quantity") String orderType) {
+        return ResponseEntity.ok(reportService.getSlowSellingReport(fromDate, toDate, storeId, orderType));
+    }
+
+    @GetMapping("/best-selling-report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<List<com.example.multi_tanent.pos.dto.report.BestSellingReportItemDto>> getBestSellingReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long storeId,
+            @RequestParam(required = false, defaultValue = "By Quantity") String orderType) {
+        return ResponseEntity.ok(reportService.getBestSellingReport(fromDate, toDate, storeId, orderType));
+    }
+
+    @GetMapping("/item-sales-report")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'POS_ADMIN')")
+    public ResponseEntity<List<com.example.multi_tanent.pos.dto.report.ItemSalesReportItemDto>> getItemSalesReport(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) Long storeId,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) String itemName) {
+        return ResponseEntity.ok(reportService.getItemSalesReport(fromDate, toDate, storeId, categoryId, itemName));
+    }
 }

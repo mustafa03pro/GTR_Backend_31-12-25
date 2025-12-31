@@ -1,7 +1,7 @@
 package com.example.multi_tanent.production.dto;
 
 import com.example.multi_tanent.production.entity.ProSemifinished;
-import com.example.multi_tanent.production.enums.InventoryType;
+
 import com.example.multi_tanent.production.enums.ItemType;
 import lombok.Builder;
 import lombok.Data;
@@ -16,7 +16,8 @@ public class ProSemiFinishedResponse {
     private String name;
     private Long locationId;
     private String locationName;
-    private InventoryType inventoryType;
+    private Long inventoryTypeId;
+    private String inventoryTypeName;
     private ItemType itemType;
     private boolean forPurchase;
     private boolean forSales;
@@ -41,6 +42,8 @@ public class ProSemiFinishedResponse {
     private BigDecimal purchasePrice;
     private BigDecimal salesPrice;
     private String picturePath;
+    private String barcode;
+    private String barcodeImgUrl;
 
     public static ProSemiFinishedResponse fromEntity(ProSemifinished entity) {
         return ProSemiFinishedResponse.builder()
@@ -49,7 +52,8 @@ public class ProSemiFinishedResponse {
                 .name(entity.getName())
                 .locationId(entity.getLocation() != null ? entity.getLocation().getId() : null)
                 .locationName(entity.getLocation() != null ? entity.getLocation().getName() : null)
-                .inventoryType(entity.getInventoryType())
+                .inventoryTypeId(entity.getInventoryType() != null ? entity.getInventoryType().getId() : null)
+                .inventoryTypeName(entity.getInventoryType() != null ? entity.getInventoryType().getName() : null)
                 .itemType(entity.getItemType())
                 .forPurchase(entity.isForPurchase())
                 .forSales(entity.isForSales())
@@ -74,6 +78,8 @@ public class ProSemiFinishedResponse {
                 .purchasePrice(entity.getPurchasePrice())
                 .salesPrice(entity.getSalesPrice())
                 .picturePath(entity.getPicturePath())
+                .barcode(entity.getBarcode())
+                .barcodeImgUrl(entity.getBarcodeImgUrl())
                 .build();
     }
 }

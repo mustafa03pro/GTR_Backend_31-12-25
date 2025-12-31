@@ -22,4 +22,5 @@ public class CompanyInfoRequest {
     private String trn; // Tax Registration Number
     private String mohreEstablishmentId;
     private String employerBankRoutingCode;
+    private Integer visaQuotaTotal;
 }

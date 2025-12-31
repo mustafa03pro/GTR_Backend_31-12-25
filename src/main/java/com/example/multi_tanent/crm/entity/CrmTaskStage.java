@@ -1,6 +1,5 @@
 package com.example.multi_tanent.crm.entity;
 
-
 import com.example.multi_tanent.spersusers.enitity.Location;
 import com.example.multi_tanent.spersusers.enitity.Tenant;
 
@@ -22,13 +21,11 @@ import lombok.Setter;
 import jakarta.persistence.*;
 
 @Entity
-@Table(
-    name="crm_task_stages",
-    uniqueConstraints = {
-        @UniqueConstraint(name="crm_task_stages_name",columnNames = {"tenant_id","status_name"})
+@Table(name = "crm_task_stages", uniqueConstraints = {
+        @UniqueConstraint(name = "crm_task_stages_name", columnNames = { "tenant_id", "status_name" })
 
-    }
-       
+}
+
 )
 @Getter
 @Setter
@@ -41,7 +38,8 @@ public class CrmTaskStage {
     private Long id;
 
     // @ManyToOne(optional = false,fetch = FetchType.LAZY)
-    // @JoinColumn(name = "tenant_id", nullable = false , foreignKey = @foreignKey(name = "fk_task_stage_tenant"))
+    // @JoinColumn(name = "tenant_id", nullable = false , foreignKey =
+    // @foreignKey(name = "fk_task_stage_tenant"))
     // private Tenant tenant;
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "tenant_id", nullable = false, foreignKey = @ForeignKey(name = "fk_task_stage_tenant"))
@@ -51,22 +49,20 @@ public class CrmTaskStage {
     @JoinColumn(name = "location_id") // Optional relationship
     private Location location;
 
-    @Column(name = "status_name", nullable = false ,length = 150)
+    @Column(name = "status_name", nullable = false, length = 150)
     private String statusName;
 
-
     @Column(name = "completed", nullable = false)
+    @Builder.Default
     private boolean completed = false;
 
     @Column(name = "is_default", nullable = false)
+    @Builder.Default
     private boolean isDefault = false;
 
     /** Used for ordering in the UI (↑/↓) */
     @Column(name = "sort_order", nullable = false)
+    @Builder.Default
     private Integer sortOrder = 0;
 
-    
-
-
-    
 }

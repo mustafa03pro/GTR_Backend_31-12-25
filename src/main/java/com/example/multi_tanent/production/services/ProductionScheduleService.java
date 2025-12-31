@@ -5,6 +5,7 @@ import com.example.multi_tanent.production.dto.ProductionScheduleRequest;
 import com.example.multi_tanent.production.entity.ManufacturingOrder;
 import com.example.multi_tanent.production.entity.ProWorkGroup;
 import com.example.multi_tanent.production.entity.ProductionSchedule;
+import com.example.multi_tanent.production.enums.ManufacturingOrderStatus;
 import com.example.multi_tanent.production.repository.ManufacturingOrderRepository;
 import com.example.multi_tanent.production.repository.ProWorkGroupRepository;
 import com.example.multi_tanent.production.repository.ProductionScheduleRepository;
@@ -67,7 +68,7 @@ public class ProductionScheduleService {
                 .employee(employee)
                 .startTime(request.getStartTime())
                 .endTime(request.getEndTime())
-                .status(request.getStatus() != null ? request.getStatus() : "SCHEDULED")
+                .status(request.getStatus() != null ? request.getStatus() : ManufacturingOrderStatus.SCHEDULED)
                 .notes(request.getNotes())
                 .build();
 
@@ -120,15 +121,57 @@ public class ProductionScheduleService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProductionSchedule> getSchedules(OffsetDateTime start, OffsetDateTime end, Long workGroupId,
+    public List<com.example.multi_tanent.production.dto.ProductionScheduleResponse> getSchedules(OffsetDateTime start,
+            OffsetDateTime end, Long workGroupId,
             Long employeeId) {
         String tenantId = TenantContext.getTenantId();
+        List<ProductionSchedule> schedules;
+
         if (workGroupId != null) {
-            return scheduleRepository.findByTenantIdAndWorkGroupIdAndDateRange(tenantId, workGroupId, start, end);
+            schedules = scheduleRepository.findByTenantIdAndWorkGroupIdAndDateRange(tenantId, workGroupId, start, end);
         } else if (employeeId != null) {
-            return scheduleRepository.findByTenantIdAndEmployeeIdAndDateRange(tenantId, employeeId, start, end);
+            schedules = scheduleRepository.findByTenantIdAndEmployeeIdAndDateRange(tenantId, employeeId, start, end);
         } else {
-            return scheduleRepository.findAllByTenantIdAndDateRange(tenantId, start, end);
+            schedules = scheduleRepository.findAllByTenantIdAndDateRange(tenantId, start, end);
         }
+
+        return schedules.stream().map(schedule -> {
+            Long resourceId = null;
+            String resourceType = null;
+            if (schedule.getWorkGroup() != null) {
+                resourceId = schedule.getWorkGroup().getId();
+                resourceType = "WORK_GROUP";
+            } else if (schedule.getEmployee() != null) {
+                resourceId = schedule.getEmployee().getId();
+                resourceType = "EMPLOYEE";
+            }
+
+            String itemName = "Unknown Item";
+            String title = "Production Schedule";
+            if (schedule.getManufacturingOrder() != null) {
+                title = schedule.getManufacturingOrder().getMoNumber();
+                if (schedule.getManufacturingOrder().getItem() != null) {
+                    itemName = schedule.getManufacturingOrder().getItem().getName();
+                    title += " - " + itemName;
+                }
+            }
+
+            return com.example.multi_tanent.production.dto.ProductionScheduleResponse.builder()
+                    .id(schedule.getId())
+                    .resourceId(resourceId)
+                    .resourceType(resourceType)
+                    .title(title)
+                    .start(schedule.getStartTime())
+                    .end(schedule.getEndTime())
+                    .status(schedule.getStatus())
+                    .notes(schedule.getNotes())
+                    .manufacturingOrderId(
+                            schedule.getManufacturingOrder() != null ? schedule.getManufacturingOrder().getId() : null)
+                    .manufacturingOrderNumber(
+                            schedule.getManufacturingOrder() != null ? schedule.getManufacturingOrder().getMoNumber()
+                                    : null)
+                    .itemName(itemName)
+                    .build();
+        }).collect(java.util.stream.Collectors.toList());
     }
 }

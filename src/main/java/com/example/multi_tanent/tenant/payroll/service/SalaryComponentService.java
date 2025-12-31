@@ -29,10 +29,10 @@ public class SalaryComponentService {
         component.setCode(request.getCode());
         component.setType(request.getType());
         component.setCalculationType(request.getCalculationType());
-        component.setTaxable(request.getIsTaxable());
-        component.setPartOfGrossSalary(request.getIsPartOfGrossSalary());
-        component.setWpsIncluded(request.getIsWpsIncluded() != null ? request.getIsWpsIncluded() : true);
-        component.setVariable(request.getIsVariable() != null ? request.getIsVariable() : false);
+        component.setIsTaxable(request.getIsTaxable());
+        component.setIsPartOfGrossSalary(request.getIsPartOfGrossSalary());
+        component.setIsWpsIncluded(request.getIsWpsIncluded() != null ? request.getIsWpsIncluded() : true);
+        component.setIsVariable(request.getIsVariable() != null ? request.getIsVariable() : false);
         return salaryComponentRepository.save(component);
     }
 
@@ -53,10 +53,10 @@ public class SalaryComponentService {
         component.setCode(request.getCode());
         component.setType(request.getType());
         component.setCalculationType(request.getCalculationType());
-        component.setTaxable(request.getIsTaxable());
-        component.setPartOfGrossSalary(request.getIsPartOfGrossSalary());
-        component.setWpsIncluded(request.getIsWpsIncluded() != null ? request.getIsWpsIncluded() : true);
-        component.setVariable(request.getIsVariable() != null ? request.getIsVariable() : false);
+        component.setIsTaxable(request.getIsTaxable());
+        component.setIsPartOfGrossSalary(request.getIsPartOfGrossSalary());
+        component.setIsWpsIncluded(request.getIsWpsIncluded() != null ? request.getIsWpsIncluded() : true);
+        component.setIsVariable(request.getIsVariable() != null ? request.getIsVariable() : false);
         return salaryComponentRepository.save(component);
     }
 

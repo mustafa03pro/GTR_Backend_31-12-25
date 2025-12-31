@@ -33,6 +33,7 @@ public class WpsService {
     private final EmployeeProfileRepository employeeProfileRepository;
     private final EmployeeBankAccountRepository employeeBankAccountRepository;
     private final PayslipRepository payslipRepository;
+    private final com.example.multi_tanent.tenant.employee.repository.EmployeeRepository employeeRepository;
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HHmm");
@@ -118,8 +119,8 @@ public class WpsService {
             if (payslip.getComponents() != null) {
                 for (com.example.multi_tanent.tenant.payroll.entity.PayslipComponent component : payslip
                         .getComponents()) {
-                    if (component.getSalaryComponent().isWpsIncluded()) {
-                        if (component.getSalaryComponent().isVariable()) {
+                    if (Boolean.TRUE.equals(component.getSalaryComponent().getIsWpsIncluded())) {
+                        if (Boolean.TRUE.equals(component.getSalaryComponent().getIsVariable())) {
                             variableSalary = variableSalary.add(component.getAmount());
                             variableComponents.add(component);
                         } else {
@@ -205,5 +206,166 @@ public class WpsService {
         return Map.of(
                 "fileName", fileName,
                 "content", sifContent.toString());
+    }
+
+    public com.example.multi_tanent.tenant.payroll.dto.WpsComplianceReportDto generateComplianceReport(int year,
+            int month) {
+        String tenantId = TenantContext.getTenantId();
+
+        // 1. Get Payroll Run for the period
+        PayrollRun payrollRun = payrollRunRepository.findByYearAndMonth(year, month)
+                .orElse(null); // Report can still be generated showing 0 paid if no run exists
+
+        // 2. Get All Active Employees
+        List<com.example.multi_tanent.spersusers.enitity.Employee> activeEmployees = employeeRepository
+                .findByStatus(com.example.multi_tanent.spersusers.enums.EmployeeStatus.ACTIVE);
+
+        // 3. Get Payslips if run exists
+        List<Payslip> payslips = (payrollRun != null)
+                ? payslipRepository.findByPayrollRunId(payrollRun.getId())
+                : List.of();
+
+        Map<Long, Payslip> payslipMap = payslips.stream()
+                .collect(Collectors.toMap(p -> p.getEmployee().getId(), p -> p));
+
+        int totalEmployees = activeEmployees.size();
+        int paidEmployees = 0;
+        int unpaidEmployees = 0;
+        List<com.example.multi_tanent.tenant.payroll.dto.WpsComplianceReportDto.EmployeeComplianceDetail> details = new ArrayList<>();
+
+        for (com.example.multi_tanent.spersusers.enitity.Employee emp : activeEmployees) {
+            Payslip payslip = payslipMap.get(emp.getId());
+            boolean isPaid = false;
+            Long delayDays = 0L;
+            LocalDate payDate = null;
+            String status = "UNPAID";
+            String remarks = "No payslip generated";
+
+            if (payslip != null) {
+                payDate = payslip.getPayDate();
+                // Check if paid (Assuming PAID or COMPLETED means paid)
+                if (payslip.getStatus() == com.example.multi_tanent.tenant.payroll.enums.PayrollStatus.PAID
+                        || payslip
+                                .getStatus() == com.example.multi_tanent.tenant.payroll.enums.PayrollStatus.COMPLETED) {
+                    isPaid = true;
+                    status = "PAID";
+
+                    if (payrollRun != null && payrollRun.getPayPeriodEnd() != null && payDate != null) {
+                        // Calculate delay relative to period end
+                        // Delay = PayDate - PayPeriodEnd. If PayDate <= PayPeriodEnd, delay is 0 (or
+                        // negative which we clamp to 0).
+                        // Usually allow a grace period, but strict calculation matches "Delay
+                        // Tracking".
+                        long diff = java.time.temporal.ChronoUnit.DAYS.between(payrollRun.getPayPeriodEnd(), payDate);
+                        delayDays = Math.max(0, diff);
+
+                        if (delayDays > 0) {
+                            remarks = "Delayed by " + delayDays + " days";
+                        } else {
+                            remarks = "On Time";
+                        }
+                    }
+                } else {
+                    status = payslip.getStatus().name();
+                    remarks = "Payslip exists but not marked PAID";
+                }
+            }
+
+            if (isPaid) {
+                paidEmployees++;
+            } else {
+                unpaidEmployees++;
+            }
+
+            details.add(com.example.multi_tanent.tenant.payroll.dto.WpsComplianceReportDto.EmployeeComplianceDetail
+                    .builder()
+                    .employeeId(emp.getId())
+                    .employeeCode(emp.getEmployeeCode())
+                    .employeeName(emp.getName()) // Assuming getName() exists or firstName+lastName
+                    .status(status)
+                    .payDate(payDate)
+                    .delayDays(delayDays)
+                    .remarks(remarks)
+                    .build());
+        }
+
+        BigDecimal compliantPercentage = (totalEmployees > 0)
+                ? BigDecimal.valueOf(paidEmployees).multiply(BigDecimal.valueOf(100))
+                        .divide(BigDecimal.valueOf(totalEmployees), 2, java.math.RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        return com.example.multi_tanent.tenant.payroll.dto.WpsComplianceReportDto.builder()
+                .totalEmployees(totalEmployees)
+                .paidEmployees(paidEmployees)
+                .unpaidEmployees(unpaidEmployees)
+                .compliantPercentage(compliantPercentage)
+                .details(details)
+                .build();
+    }
+
+    public java.io.ByteArrayInputStream generateComplianceReportExcel(int year, int month) {
+        com.example.multi_tanent.tenant.payroll.dto.WpsComplianceReportDto report = generateComplianceReport(year,
+                month);
+
+        try (org.apache.poi.ss.usermodel.Workbook workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+
+            org.apache.poi.ss.usermodel.Sheet sheet = workbook.createSheet("WPS Compliance " + month + "-" + year);
+
+            // Header Row
+            org.apache.poi.ss.usermodel.Row headerRow = sheet.createRow(0);
+            String[] headers = { "Employee Code", "Employee Name", "Status", "Pay Date", "Delay Days", "Remarks" };
+            org.apache.poi.ss.usermodel.CellStyle headerStyle = workbook.createCellStyle();
+            org.apache.poi.ss.usermodel.Font font = workbook.createFont();
+            font.setBold(true);
+            headerStyle.setFont(font);
+
+            for (int i = 0; i < headers.length; i++) {
+                org.apache.poi.ss.usermodel.Cell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            // Data Rows
+            int rowIdx = 1;
+            for (com.example.multi_tanent.tenant.payroll.dto.WpsComplianceReportDto.EmployeeComplianceDetail detail : report
+                    .getDetails()) {
+                org.apache.poi.ss.usermodel.Row row = sheet.createRow(rowIdx++);
+                row.createCell(0).setCellValue(detail.getEmployeeCode());
+                row.createCell(1).setCellValue(detail.getEmployeeName());
+                row.createCell(2).setCellValue(detail.getStatus());
+                row.createCell(3).setCellValue(detail.getPayDate() != null ? detail.getPayDate().toString() : "");
+                row.createCell(4).setCellValue(detail.getDelayDays());
+                row.createCell(5).setCellValue(detail.getRemarks());
+            }
+
+            // Summary Row at the top or bottom? Let's add stats at the end
+            rowIdx++;
+            org.apache.poi.ss.usermodel.Row summaryTitleRow = sheet.createRow(rowIdx++);
+            summaryTitleRow.createCell(0).setCellValue("Summary Stats");
+
+            org.apache.poi.ss.usermodel.Row statsRow1 = sheet.createRow(rowIdx++);
+            statsRow1.createCell(0).setCellValue("Total Employees: " + report.getTotalEmployees());
+
+            org.apache.poi.ss.usermodel.Row statsRow2 = sheet.createRow(rowIdx++);
+            statsRow2.createCell(0).setCellValue("Paid: " + report.getPaidEmployees());
+
+            org.apache.poi.ss.usermodel.Row statsRow3 = sheet.createRow(rowIdx++);
+            statsRow3.createCell(0).setCellValue("Unpaid: " + report.getUnpaidEmployees());
+
+            org.apache.poi.ss.usermodel.Row statsRow4 = sheet.createRow(rowIdx++);
+            statsRow4.createCell(0)
+                    .setCellValue("Compliance %: " + String.format("%.2f", report.getCompliantPercentage()) + "%");
+
+            // Autosize columns
+            for (int i = 0; i < headers.length; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            workbook.write(out);
+            return new java.io.ByteArrayInputStream(out.toByteArray());
+        } catch (java.io.IOException e) {
+            throw new RuntimeException("Failed to generate Excel report: " + e.getMessage());
+        }
     }
 }

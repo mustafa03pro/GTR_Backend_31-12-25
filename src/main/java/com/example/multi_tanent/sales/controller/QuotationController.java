@@ -105,4 +105,25 @@ public class QuotationController {
                 .contentType(org.springframework.http.MediaType.APPLICATION_PDF)
                 .body(pdfBytes);
     }
+
+    @GetMapping("/attachments/view")
+    public ResponseEntity<org.springframework.core.io.Resource> viewAttachment(@RequestParam String fileName) {
+        fileName = java.net.URLDecoder.decode(fileName, java.nio.charset.StandardCharsets.UTF_8);
+        org.springframework.core.io.Resource resource = quotationService.getAttachment(fileName);
+        String contentType = "application/octet-stream";
+        try {
+            if (resource.getFile().exists()) {
+                contentType = java.nio.file.Files
+                        .probeContentType(java.nio.file.Paths.get(resource.getFile().getAbsolutePath()));
+            }
+        } catch (java.io.IOException ex) {
+            // fallback to default
+        }
+
+        return ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.parseMediaType(contentType))
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\"" + resource.getFilename() + "\"")
+                .body(resource);
+    }
 }

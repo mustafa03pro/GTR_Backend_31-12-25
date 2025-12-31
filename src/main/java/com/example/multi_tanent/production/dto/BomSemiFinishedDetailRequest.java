@@ -14,8 +14,11 @@ import java.math.BigDecimal;
 public class BomSemiFinishedDetailRequest {
     private Long processId;
     private Long rawMaterialId;
-    private Long childSemiFinishedId;
+    private Long semiFinishedId;
     private BigDecimal quantity;
+    private Long uomId;
+    private BigDecimal rate;
+    private BigDecimal amount;
     private String notes;
     private Integer sequence;
 }

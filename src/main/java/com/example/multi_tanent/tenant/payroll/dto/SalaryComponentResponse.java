@@ -25,7 +25,7 @@ public class SalaryComponentResponse {
         return new SalaryComponentResponse(
                 component.getId(), component.getCode(), component.getName(),
                 component.getType(), component.getCalculationType(),
-                component.isTaxable(), component.isPartOfGrossSalary(),
-                component.isWpsIncluded(), component.isVariable());
+                Boolean.TRUE.equals(component.getIsTaxable()), Boolean.TRUE.equals(component.getIsPartOfGrossSalary()),
+                Boolean.TRUE.equals(component.getIsWpsIncluded()), Boolean.TRUE.equals(component.getIsVariable()));
     }
 }

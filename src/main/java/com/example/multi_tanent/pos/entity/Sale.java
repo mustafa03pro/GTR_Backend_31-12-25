@@ -51,6 +51,16 @@ public class Sale {
 
     private Long discountCents = 0L;
 
+    private String discountType; // e.g., "Seasonal", "Coupon", "Test"
+
+    @Column(columnDefinition = "TEXT")
+    private String discountReason;
+
+    @Column(columnDefinition = "TEXT")
+    private String cancellationReason;
+
+    private OffsetDateTime cancelledTime;
+
     private Long deliveryCharge;
 
     private Long totalCents;
@@ -69,6 +79,22 @@ public class Sale {
     private Integer kidsCount;
 
     private String salesSource; // e.g., "POS", "Online"
+
+    private String salesSourceReference; // e.g. referral name, ad ID
+
+    private String carNumber;
+
+    private OffsetDateTime deliveredTime;
+
+    @ManyToOne
+    @JoinColumn(name = "driver_id")
+    private User driver;
+
+    private String deliveryAddress;
+
+    private OffsetDateTime dispatchedTime;
+
+    private OffsetDateTime expectedDeliveryTime;
 
     private OffsetDateTime createdAt;
 

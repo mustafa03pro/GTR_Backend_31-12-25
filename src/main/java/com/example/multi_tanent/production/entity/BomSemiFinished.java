@@ -7,6 +7,7 @@ import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,9 +40,25 @@ public class BomSemiFinished {
     @Column(name = "bom_name", nullable = false)
     private String bomName;
 
+    @Column(name = "quantity", precision = 19, scale = 4)
+    @Builder.Default
+    private BigDecimal quantity = BigDecimal.ONE;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "routing_id")
+    private ProcessSemiFinished routing;
+
+    @Column(name = "approximate_cost", precision = 19, scale = 4)
+    @Builder.Default
+    private BigDecimal approximateCost = BigDecimal.ZERO;
+
+    @Column(name = "is_active")
+    @Builder.Default
+    private Boolean isActive = true;
+
     @Column(name = "is_locked")
     @Builder.Default
-    private boolean isLocked = false;
+    private Boolean isLocked = false;
 
     @OneToMany(mappedBy = "bomSemiFinished", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sequence ASC")

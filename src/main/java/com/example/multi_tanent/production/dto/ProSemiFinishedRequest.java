@@ -1,6 +1,5 @@
 package com.example.multi_tanent.production.dto;
 
-import com.example.multi_tanent.production.enums.InventoryType;
 import com.example.multi_tanent.production.enums.ItemType;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -16,7 +15,7 @@ public class ProSemiFinishedRequest {
     private String name;
 
     private Long locationId;
-    private InventoryType inventoryType;
+    private Long inventoryTypeId;
     private ItemType itemType;
     private boolean forPurchase;
     private boolean forSales;
@@ -35,4 +34,8 @@ public class ProSemiFinishedRequest {
     private BigDecimal purchasePrice;
     private BigDecimal salesPrice;
     private String picturePath;
+
+    private String barcode;
+
+    private org.springframework.web.multipart.MultipartFile imageFile;
 }

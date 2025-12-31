@@ -29,4 +29,6 @@ public class EmployeeProfileRequest {
     private String office;
     private String molId;
     private String paymentMethod;
+    private java.time.LocalDate laborCardExpiry;
+    private String nationality;
 }

@@ -1,6 +1,7 @@
 package com.example.multi_tanent.production.entity;
 
-import com.example.multi_tanent.production.enums.InventoryType;
+import com.example.multi_tanent.production.entity.ProInventoryType;
+
 import com.example.multi_tanent.production.enums.ItemType;
 import com.example.multi_tanent.spersusers.enitity.Location;
 import com.example.multi_tanent.spersusers.enitity.Tenant;
@@ -17,11 +18,9 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @Builder
 @Entity
-@Table(name = "pro_raw_materials",
-    uniqueConstraints = {
-        @UniqueConstraint(name = "uk_raw_material_tenant_item_code", columnNames = {"tenant_id", "item_code"})
-    }
-)
+@Table(name = "pro_raw_materials", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_raw_material_tenant_item_code", columnNames = { "tenant_id", "item_code" })
+})
 public class ProRawMaterials {
 
     @Id
@@ -37,10 +36,10 @@ public class ProRawMaterials {
     private Location location;
 
     /* enums */
-    @Enumerated(EnumType.STRING)
-    @Column(name = "inventory_type", length = 50)
-    @Builder.Default
-    private InventoryType inventoryType = InventoryType.RAW_MATERIAL;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "inventory_type_id")
+    private ProInventoryType inventoryType;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "item_type", length = 20, nullable = false)
@@ -112,6 +111,10 @@ public class ProRawMaterials {
     @Column(name = "sales_price", precision = 19, scale = 4)
     @Builder.Default
     private BigDecimal salesPrice = BigDecimal.ZERO;
+
+    @Column(name = "stock_quantity", precision = 19, scale = 4)
+    @Builder.Default
+    private BigDecimal stockQuantity = BigDecimal.ZERO;
 
     /* UI/operational fields */
     @Column(name = "discontinued")

@@ -4,7 +4,7 @@ import com.example.multi_tanent.config.TenantContext;
 import com.example.multi_tanent.production.dto.ProRawMaterialsRequest;
 import com.example.multi_tanent.production.dto.ProRawMaterialsResponse;
 import com.example.multi_tanent.production.entity.*;
-import com.example.multi_tanent.production.enums.InventoryType;
+
 import com.example.multi_tanent.production.enums.ItemType;
 import com.example.multi_tanent.production.repository.*;
 import com.example.multi_tanent.spersusers.enitity.Location;
@@ -46,6 +46,7 @@ public class ProRawMaterialsService {
     private final ProSubCategoryRepository subCategoryRepository;
     private final ProUnitRepository unitRepository;
     private final ProTaxRepository taxRepository;
+    private final ProInventoryTypeRepository inventoryTypeRepository;
     private final BarcodeService barcodeService;
     private final FileStorageService fileStorageService;
 
@@ -55,14 +56,29 @@ public class ProRawMaterialsService {
                 .orElseThrow(() -> new IllegalStateException("Tenant not found: " + tenantId));
     }
 
-    public ProRawMaterialsResponse create(ProRawMaterialsRequest request) {
+    public ProRawMaterialsResponse create(ProRawMaterialsRequest request, MultipartFile image) {
         Tenant tenant = getCurrentTenant();
         if (rawMaterialsRepository.existsByTenantIdAndItemCodeIgnoreCase(tenant.getId(), request.getItemCode())) {
-            throw new IllegalArgumentException("Raw material with item code '" + request.getItemCode() + "' already exists.");
+            throw new IllegalArgumentException(
+                    "Raw material with item code '" + request.getItemCode() + "' already exists.");
         }
 
         ProRawMaterials rawMaterial = new ProRawMaterials();
         mapRequestToEntity(request, rawMaterial, tenant);
+
+        if (image != null && !image.isEmpty()) {
+            String originalFileName = image.getOriginalFilename();
+            String ext = "";
+            if (originalFileName != null && originalFileName.contains(".")) {
+                ext = originalFileName.substring(originalFileName.lastIndexOf("."));
+            }
+            String safeName = request.getName().replaceAll("[^a-zA-Z0-9.-]", "_");
+            String customFileName = System.currentTimeMillis() + "_" + safeName + ext;
+            String subDir = "raw material";
+            String relativePath = fileStorageService.storeFile(image, subDir, customFileName, true);
+            rawMaterial.setPicturePath(relativePath);
+        }
+
         ProRawMaterials savedMaterial = rawMaterialsRepository.save(rawMaterial);
         return ProRawMaterialsResponse.fromEntity(updateBarcodeImage(savedMaterial));
     }
@@ -90,20 +106,45 @@ public class ProRawMaterialsService {
                 .orElseThrow(() -> new EntityNotFoundException("Raw material not found with item code: " + itemCode));
     }
 
-
-    public ProRawMaterialsResponse update(Long id, ProRawMaterialsRequest request) {
+    public ProRawMaterialsResponse update(Long id, ProRawMaterialsRequest request, MultipartFile image) {
         Tenant tenant = getCurrentTenant();
         ProRawMaterials rawMaterial = rawMaterialsRepository.findByTenantIdAndId(tenant.getId(), id)
                 .orElseThrow(() -> new EntityNotFoundException("Raw material not found with id: " + id));
 
         if (!rawMaterial.getItemCode().equalsIgnoreCase(request.getItemCode()) &&
-            rawMaterialsRepository.existsByTenantIdAndItemCodeIgnoreCase(tenant.getId(), request.getItemCode())) {
-            throw new IllegalArgumentException("Raw material with item code '" + request.getItemCode() + "' already exists.");
+                rawMaterialsRepository.existsByTenantIdAndItemCodeIgnoreCase(tenant.getId(), request.getItemCode())) {
+            throw new IllegalArgumentException(
+                    "Raw material with item code '" + request.getItemCode() + "' already exists.");
         }
 
         mapRequestToEntity(request, rawMaterial, tenant);
+
+        if (image != null && !image.isEmpty()) {
+            String originalFileName = image.getOriginalFilename();
+            String ext = "";
+            if (originalFileName != null && originalFileName.contains(".")) {
+                ext = originalFileName.substring(originalFileName.lastIndexOf("."));
+            }
+            String safeName = request.getName().replaceAll("[^a-zA-Z0-9.-]", "_");
+            String customFileName = System.currentTimeMillis() + "_" + safeName + ext;
+            String subDir = "raw material";
+            // Store with isTenantSpecific = true
+            String relativePath = fileStorageService.storeFile(image, subDir, customFileName, true);
+            rawMaterial.setPicturePath(relativePath);
+        }
+
         ProRawMaterials savedMaterial = rawMaterialsRepository.save(rawMaterial);
         return ProRawMaterialsResponse.fromEntity(updateBarcodeImage(savedMaterial));
+    }
+
+    public ProRawMaterialsResponse updateStockQuantity(Long id, BigDecimal quantity) {
+        Tenant tenant = getCurrentTenant();
+        ProRawMaterials rawMaterial = rawMaterialsRepository.findByTenantIdAndId(tenant.getId(), id)
+                .orElseThrow(() -> new EntityNotFoundException("Raw material not found with id: " + id));
+
+        rawMaterial.setStockQuantity(quantity != null ? quantity : BigDecimal.ZERO);
+        ProRawMaterials savedMaterial = rawMaterialsRepository.save(rawMaterial);
+        return ProRawMaterialsResponse.fromEntity(savedMaterial);
     }
 
     public void delete(Long id) {
@@ -111,6 +152,34 @@ public class ProRawMaterialsService {
             throw new EntityNotFoundException("Raw material not found with id: " + id);
         }
         rawMaterialsRepository.deleteById(id);
+    }
+
+    public org.springframework.core.io.Resource loadFile(String path) {
+        return fileStorageService.loadFileAsResource(path, true);
+    }
+
+    public org.springframework.core.io.Resource getRawMaterialImage(Long id) {
+        Tenant tenant = getCurrentTenant();
+        ProRawMaterials material = rawMaterialsRepository.findByTenantIdAndId(tenant.getId(), id)
+                .orElseThrow(() -> new EntityNotFoundException("Raw material not found with id: " + id));
+
+        String path = material.getPicturePath();
+        if (path == null || path.isEmpty()) {
+            throw new RuntimeException("No image found for this raw material");
+        }
+        return fileStorageService.loadFileAsResource(path, true);
+    }
+
+    public org.springframework.core.io.Resource getRawMaterialBarcodeImage(Long id) {
+        Tenant tenant = getCurrentTenant();
+        ProRawMaterials material = rawMaterialsRepository.findByTenantIdAndId(tenant.getId(), id)
+                .orElseThrow(() -> new EntityNotFoundException("Raw material not found with id: " + id));
+
+        String path = material.getBarcodeImgUrl();
+        if (path == null || path.isEmpty()) {
+            throw new RuntimeException("No barcode image found for this raw material");
+        }
+        return fileStorageService.loadFileAsResource(path, true);
     }
 
     public List<String> bulkCreate(MultipartFile file) throws IOException {
@@ -123,7 +192,8 @@ public class ProRawMaterialsService {
 
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
                 Row row = sheet.getRow(i);
-                if (row == null || isRowEmpty(row)) continue;
+                if (row == null || isRowEmpty(row))
+                    continue;
 
                 try {
                     String itemCode = formatter.formatCellValue(row.getCell(0)).trim();
@@ -135,7 +205,8 @@ public class ProRawMaterialsService {
                     }
 
                     if (rawMaterialsRepository.existsByTenantIdAndItemCodeIgnoreCase(tenant.getId(), itemCode)) {
-                        errors.add("Row " + (i + 1) + ": Raw material with item code '" + itemCode + "' already exists.");
+                        errors.add(
+                                "Row " + (i + 1) + ": Raw material with item code '" + itemCode + "' already exists.");
                         continue;
                     }
 
@@ -156,8 +227,11 @@ public class ProRawMaterialsService {
                     request.setPurchaseUnitId(parseLong(formatter.formatCellValue(row.getCell(11))));
                     request.setTaxId(parseLong(formatter.formatCellValue(row.getCell(12))));
                     request.setLocationId(parseLong(formatter.formatCellValue(row.getCell(13))));
-                    request.setInventoryType(parseEnum(InventoryType.class, formatter.formatCellValue(row.getCell(14)), InventoryType.RAW_MATERIAL));
-                    request.setItemType(parseEnum(ItemType.class, formatter.formatCellValue(row.getCell(15)), ItemType.PRODUCT));
+                    // request.setInventoryTypeId(null); // TODO: Lookup by name if needed
+                    // request.setInventoryType(parseEnum(InventoryType.class,
+                    // formatter.formatCellValue(row.getCell(14)), InventoryType.RAW_MATERIAL));
+                    request.setItemType(
+                            parseEnum(ItemType.class, formatter.formatCellValue(row.getCell(15)), ItemType.PRODUCT));
 
                     // Create and save the entity
                     ProRawMaterials rawMaterial = new ProRawMaterials();
@@ -201,7 +275,8 @@ public class ProRawMaterialsService {
             workbook.write(out);
 
             HttpHeaders responseHeaders = new HttpHeaders();
-            responseHeaders.setContentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+            responseHeaders.setContentType(
+                    MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
             responseHeaders.setContentDispositionFormData("attachment", "raw_materials_bulk_upload_template.xlsx");
 
             return ResponseEntity.ok().headers(responseHeaders).body(out.toByteArray());
@@ -243,15 +318,19 @@ public class ProRawMaterialsService {
                 row.createCell(1).setCellValue(material.getName());
                 row.createCell(2).setCellValue(material.getBarcode());
                 row.createCell(3).setCellValue(material.getDescription());
-                row.createCell(4).setCellValue(material.getPurchasePrice() != null ? material.getPurchasePrice().doubleValue() : 0.0);
-                row.createCell(5).setCellValue(material.getSalesPrice() != null ? material.getSalesPrice().doubleValue() : 0.0);
-                // ... and so on for all other fields
+                row.createCell(4).setCellValue(
+                        material.getPurchasePrice() != null ? material.getPurchasePrice().doubleValue() : 0.0);
+                row.createCell(5)
+                        .setCellValue(material.getSalesPrice() != null ? material.getSalesPrice().doubleValue() : 0.0);
+                row.createCell(14)
+                        .setCellValue(material.getInventoryType() != null ? material.getInventoryType().getName() : "");
             }
 
             workbook.write(out);
 
             HttpHeaders responseHeaders = new HttpHeaders();
-            responseHeaders.setContentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+            responseHeaders.setContentType(
+                    MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
             responseHeaders.setContentDispositionFormData("attachment", "raw_materials_export.xlsx");
 
             return ResponseEntity.ok().headers(responseHeaders).body(out.toByteArray());
@@ -271,7 +350,12 @@ public class ProRawMaterialsService {
         }
 
         entity.setDescription(request.getDescription());
-        entity.setInventoryType(request.getInventoryType());
+        if (request.getInventoryTypeId() != null) {
+            entity.setInventoryType(inventoryTypeRepository.findById(request.getInventoryTypeId()).orElse(null));
+        } else {
+            entity.setInventoryType(null);
+        }
+
         entity.setItemType(request.getItemType());
         entity.setForPurchase(request.isForPurchase());
         entity.setForSales(request.isForSales());
@@ -279,6 +363,7 @@ public class ProRawMaterialsService {
         entity.setReorderLimit(request.getReorderLimit());
         entity.setPurchasePrice(request.getPurchasePrice());
         entity.setSalesPrice(request.getSalesPrice());
+        entity.setStockQuantity(request.getStockQuantity() != null ? request.getStockQuantity() : BigDecimal.ZERO);
         entity.setDiscontinued(request.isDiscontinued());
         entity.setPicturePath(request.getPicturePath());
 
@@ -329,32 +414,32 @@ public class ProRawMaterialsService {
         byte[] barcodeImageBytes = barcodeService.generateBarcodeImage(barcodeText, 300, 100);
 
         // Define a unique filename for the barcode image
-        String filename = "barcode-" + material.getItemCode().replaceAll("[^a-zA-Z0-9.-]", "_") + "-" + material.getId() + ".png";
+        String filename = "barcode-" + material.getItemCode().replaceAll("[^a-zA-Z0-9.-]", "_") + "-" + material.getId()
+                + ".png";
 
         // If a barcode image already exists, delete the old one first
         if (material.getBarcodeImgUrl() != null && !material.getBarcodeImgUrl().isEmpty()) {
             fileStorageService.deleteFile(material.getBarcodeImgUrl());
         }
 
-        String relativePath = fileStorageService.storeFile(barcodeImageBytes, "barcodes", filename);
-        // The relative path from storeFile is already correct (e.g., "barcodes/file.png")
+        String relativePath = fileStorageService.storeFile(barcodeImageBytes, "raw material/barcodes", filename);
+        // The relative path from storeFile is consistent with fileStorageService.
         // We just need to build the full URL from it.
-        String fullUrl = buildFileUrl(relativePath);
-        material.setBarcodeImgUrl(fullUrl);
+        material.setBarcodeImgUrl(relativePath);
         return rawMaterialsRepository.save(material);
     }
 
     private String buildFileUrl(String relativePath) {
-        String tenantId = TenantContext.getTenantId();
         return ServletUriComponentsBuilder.fromCurrentContextPath()
-                .path("/uploads/") // This path must match MvcConfig
-                .path(relativePath)
+                .path("/api/production/raw-materials/view-file")
+                .queryParam("path", relativePath)
                 .build()
                 .toUriString();
     }
 
     private boolean isRowEmpty(Row row) {
-        if (row == null) return true;
+        if (row == null)
+            return true;
         DataFormatter formatter = new DataFormatter();
         for (int c = row.getFirstCellNum(); c < row.getLastCellNum(); c++) {
             Cell cell = row.getCell(c);

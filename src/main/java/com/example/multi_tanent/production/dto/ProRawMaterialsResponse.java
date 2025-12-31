@@ -1,7 +1,7 @@
 package com.example.multi_tanent.production.dto;
 
 import com.example.multi_tanent.production.entity.ProRawMaterials;
-import com.example.multi_tanent.production.enums.InventoryType;
+
 import com.example.multi_tanent.production.enums.ItemType;
 import lombok.Builder;
 import lombok.Data;
@@ -16,7 +16,8 @@ public class ProRawMaterialsResponse {
     private String name;
     private Long locationId;
     private String locationName;
-    private InventoryType inventoryType;
+    private Long inventoryTypeId;
+    private String inventoryTypeName;
     private ItemType itemType;
     private boolean forPurchase;
     private boolean forSales;
@@ -38,6 +39,7 @@ public class ProRawMaterialsResponse {
     private BigDecimal taxRate;
     private BigDecimal purchasePrice;
     private BigDecimal salesPrice;
+    private BigDecimal stockQuantity;
     private boolean discontinued;
     private String picturePath;
 
@@ -48,7 +50,8 @@ public class ProRawMaterialsResponse {
                 .name(entity.getName())
                 .locationId(entity.getLocation() != null ? entity.getLocation().getId() : null)
                 .locationName(entity.getLocation() != null ? entity.getLocation().getName() : null)
-                .inventoryType(entity.getInventoryType())
+                .inventoryTypeId(entity.getInventoryType() != null ? entity.getInventoryType().getId() : null)
+                .inventoryTypeName(entity.getInventoryType() != null ? entity.getInventoryType().getName() : null)
                 .itemType(entity.getItemType())
                 .forPurchase(entity.isForPurchase())
                 .forSales(entity.isForSales())
@@ -70,6 +73,7 @@ public class ProRawMaterialsResponse {
                 .taxRate(entity.getTax() != null ? entity.getTax().getRate() : null)
                 .purchasePrice(entity.getPurchasePrice())
                 .salesPrice(entity.getSalesPrice())
+                .stockQuantity(entity.getStockQuantity())
                 .discontinued(entity.isDiscontinued())
                 .picturePath(entity.getPicturePath())
                 .build();

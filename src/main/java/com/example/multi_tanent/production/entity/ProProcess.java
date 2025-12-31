@@ -37,5 +37,6 @@ public class ProProcess {
 
     @OneToMany(mappedBy = "process", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sequenceIndex ASC")
+    @Builder.Default
     private List<ProProcessWorkGroup> workGroups = new ArrayList<>();
 }

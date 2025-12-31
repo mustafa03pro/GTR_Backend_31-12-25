@@ -1,6 +1,5 @@
 package com.example.multi_tanent.production.entity;
 
-import com.example.multi_tanent.production.enums.InventoryType;
 import com.example.multi_tanent.production.enums.ItemType;
 import com.example.multi_tanent.spersusers.enitity.Location;
 import com.example.multi_tanent.spersusers.enitity.Tenant;
@@ -35,10 +34,9 @@ public class ProSemifinished {
     private Location location;
 
     /* enums */
-    @Enumerated(EnumType.STRING)
-    @Column(name = "inventory_type", length = 50)
-    @Builder.Default
-    private InventoryType inventoryType = InventoryType.SEMI_FINISHED_GOOD;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "inventory_type_id")
+    private ProInventoryType inventoryType;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "item_type", length = 20, nullable = false)
@@ -85,6 +83,12 @@ public class ProSemifinished {
 
     @Column(name = "picture_path", length = 512)
     private String picturePath;
+
+    @Column(name = "barcode")
+    private String barcode;
+
+    @Column(name = "barcode_img_url")
+    private String barcodeImgUrl;
 
     /* units & conversion */
     @ManyToOne(fetch = FetchType.LAZY)

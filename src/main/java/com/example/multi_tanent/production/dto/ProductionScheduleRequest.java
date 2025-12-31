@@ -10,6 +10,6 @@ public class ProductionScheduleRequest {
     private Long employeeId;
     private OffsetDateTime startTime;
     private OffsetDateTime endTime;
-    private String status;
+    private com.example.multi_tanent.production.enums.ManufacturingOrderStatus status;
     private String notes;
 }

@@ -15,8 +15,12 @@ public class BomSemiFinishedDetailResponse {
     private Long id;
     private ProProcessResponse process;
     private ProRawMaterialsResponse rawMaterial;
-    private ProSemiFinishedResponse childSemiFinished;
+    private ProSemiFinishedResponse semiFinished;
     private BigDecimal quantity;
+    private Long uomId;
+    private String uomName;
+    private BigDecimal rate;
+    private BigDecimal amount;
     private String notes;
     private Integer sequence;
 }

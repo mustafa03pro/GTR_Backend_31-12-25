@@ -13,6 +13,8 @@ import org.springframework.data.repository.query.Param;
 public interface PurPurchaseInvoiceRepository extends JpaRepository<PurPurchaseInvoice, Long> {
     Page<PurPurchaseInvoice> findByTenantId(Long tenantId, Pageable pageable);
 
+    List<PurPurchaseInvoice> findByTenantId(Long tenantId);
+
     Optional<PurPurchaseInvoice> findByIdAndTenantId(Long id, Long tenantId);
 
     @Query("SELECT i FROM PurPurchaseInvoice i " +

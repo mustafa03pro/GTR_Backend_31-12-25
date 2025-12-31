@@ -31,6 +31,8 @@ public class BomSemiFinishedServiceImpl implements BomSemiFinishedService {
     private final ProRawMaterialsRepository rawMaterialRepository;
     private final TenantRepository tenantRepository;
     private final LocationRepository locationRepository;
+    private final ProUnitRepository unitRepository;
+    private final ProcessSemiFinishedRepository processSemiFinishedRepository;
 
     private Tenant getCurrentTenant() {
         String tenantId = TenantContext.getTenantId();
@@ -103,13 +105,26 @@ public class BomSemiFinishedServiceImpl implements BomSemiFinishedService {
     private void mapRequestToEntity(BomSemiFinishedRequest request, BomSemiFinished entity, Tenant tenant) {
         entity.setTenant(tenant);
         entity.setBomName(request.getBomName());
-        entity.setLocked(request.isLocked());
+        entity.setIsLocked(request.getIsLocked());
 
         // Assuming location comes from the item or context, or we can add locationId to
         // request if needed.
         // For now, I'll leave location null or set it if request has it (but request
         // DTO didn't have it).
         // I'll assume location is derived or optional.
+
+        entity.setQuantity(request.getQuantity());
+        entity.setApproximateCost(request.getApproximateCost());
+        entity.setIsActive(request.getIsActive());
+
+        if (request.getRoutingId() != null) {
+            ProcessSemiFinished routing = processSemiFinishedRepository.findById(request.getRoutingId())
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "Routing not found with id: " + request.getRoutingId()));
+            entity.setRouting(routing);
+        } else {
+            entity.setRouting(null);
+        }
 
         ProSemifinished item = itemRepository.findById(request.getItemId())
                 .orElseThrow(() -> new EntityNotFoundException("Item not found with id: " + request.getItemId()));
@@ -146,13 +161,23 @@ public class BomSemiFinishedServiceImpl implements BomSemiFinishedService {
                     detail.setRawMaterial(rawMaterial);
                 }
 
-                if (detailReq.getChildSemiFinishedId() != null) {
-                    ProSemifinished childItem = itemRepository.findById(detailReq.getChildSemiFinishedId())
+                if (detailReq.getSemiFinishedId() != null) {
+                    ProSemifinished childItem = itemRepository.findById(detailReq.getSemiFinishedId())
                             .orElseThrow(() -> new EntityNotFoundException(
-                                    "Child SemiFinished Item not found with id: "
-                                            + detailReq.getChildSemiFinishedId()));
-                    detail.setChildSemiFinished(childItem);
+                                    "SemiFinished Item not found with id: "
+                                            + detailReq.getSemiFinishedId()));
+                    detail.setSemiFinished(childItem);
                 }
+
+                if (detailReq.getUomId() != null) {
+                    ProUnit uom = unitRepository.findById(detailReq.getUomId())
+                            .orElseThrow(() -> new EntityNotFoundException(
+                                    "Unit not found with id: " + detailReq.getUomId()));
+                    detail.setUom(uom);
+                }
+
+                detail.setRate(detailReq.getRate());
+                detail.setAmount(detailReq.getAmount());
 
                 return detail;
             }).collect(Collectors.toList());
@@ -173,12 +198,16 @@ public class BomSemiFinishedServiceImpl implements BomSemiFinishedService {
                                 .name(detail.getRawMaterial().getName())
                                 .itemCode(detail.getRawMaterial().getItemCode())
                                 .build() : null) // Simplified response
-                        .childSemiFinished(detail.getChildSemiFinished() != null ? ProSemiFinishedResponse.builder()
-                                .id(detail.getChildSemiFinished().getId())
-                                .name(detail.getChildSemiFinished().getName())
-                                .itemCode(detail.getChildSemiFinished().getItemCode())
+                        .semiFinished(detail.getSemiFinished() != null ? ProSemiFinishedResponse.builder()
+                                .id(detail.getSemiFinished().getId())
+                                .name(detail.getSemiFinished().getName())
+                                .itemCode(detail.getSemiFinished().getItemCode())
                                 .build() : null) // Simplified response
                         .quantity(detail.getQuantity())
+                        .uomId(detail.getUom() != null ? detail.getUom().getId() : null)
+                        .uomName(detail.getUom() != null ? detail.getUom().getName() : null)
+                        .rate(detail.getRate())
+                        .amount(detail.getAmount())
                         .notes(detail.getNotes())
                         .sequence(detail.getSequence())
                         .build())
@@ -188,7 +217,12 @@ public class BomSemiFinishedServiceImpl implements BomSemiFinishedService {
                 .id(entity.getId())
                 .item(ProSemiFinishedResponse.fromEntity(entity.getItem()))
                 .bomName(entity.getBomName())
-                .isLocked(entity.isLocked())
+                .isLocked(entity.getIsLocked())
+                .quantity(entity.getQuantity())
+                .approximateCost(entity.getApproximateCost())
+                .isActive(entity.getIsActive())
+                .routing(entity.getRouting() != null ? ProcessSemiFinishedResponse.fromEntity(entity.getRouting())
+                        : null)
                 .details(detailResponses)
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())

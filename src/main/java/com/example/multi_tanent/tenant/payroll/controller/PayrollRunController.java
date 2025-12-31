@@ -63,6 +63,15 @@ public class PayrollRunController {
         return ResponseEntity.ok(PayrollRunResponse.fromEntity(executedRun));
     }
 
+    @PutMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','HRMS_ADMIN','HR')")
+    public ResponseEntity<PayrollRunResponse> updatePayrollRunStatus(
+            @PathVariable Long id,
+            @RequestParam com.example.multi_tanent.tenant.payroll.enums.PayrollStatus status) {
+        var updatedRun = payrollRunService.updatePayrollRunStatus(id, status);
+        return ResponseEntity.ok(PayrollRunResponse.fromEntity(updatedRun));
+    }
+
     @GetMapping
     public ResponseEntity<List<PayrollRunResponse>> getAllPayrollRuns() {
         List<PayrollRunResponse> runs = payrollRunService.getAllPayrollRuns().stream()

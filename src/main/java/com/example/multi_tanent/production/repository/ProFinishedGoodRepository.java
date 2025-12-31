@@ -18,4 +18,16 @@ public interface ProFinishedGoodRepository
     boolean existsByTenantIdAndItemCodeIgnoreCase(Long tenantId, String itemCode);
 
     boolean existsByTenantIdAndNameIgnoreCase(Long tenantId, String name);
+
+    @org.springframework.data.jpa.repository.Query("SELECT p FROM ProFinishedGood p " +
+            "LEFT JOIN FETCH p.category " +
+            "LEFT JOIN FETCH p.subCategory " +
+            "LEFT JOIN FETCH p.issueUnit " +
+            "LEFT JOIN FETCH p.purchaseUnit " +
+            "LEFT JOIN FETCH p.tax " +
+            "LEFT JOIN FETCH p.location " +
+            "WHERE p.id = :id AND p.tenant.id = :tenantId")
+    Optional<ProFinishedGood> findByIdWithRelations(
+            @org.springframework.data.repository.query.Param("tenantId") Long tenantId,
+            @org.springframework.data.repository.query.Param("id") Long id);
 }

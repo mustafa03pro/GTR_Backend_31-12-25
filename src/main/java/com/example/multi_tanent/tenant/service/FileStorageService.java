@@ -61,6 +61,20 @@ public class FileStorageService {
         String originalFileName = StringUtils.cleanPath(file.getOriginalFilename());
         String fileName = System.currentTimeMillis() + "_" + originalFileName.replaceAll("[^a-zA-Z0-9._-]", "");
 
+        return storeFileInternal(file, subDirectory, fileName, isTenantSpecific);
+    }
+
+    public String storeFile(MultipartFile file, String subDirectory, String customFileName, boolean isTenantSpecific) {
+        return storeFileInternal(file, subDirectory, customFileName, isTenantSpecific);
+    }
+
+    private String storeFileInternal(MultipartFile file, String subDirectory, String fileName,
+            boolean isTenantSpecific) {
+        String tenantId = TenantContext.getTenantId();
+        if (isTenantSpecific && (tenantId == null || tenantId.isBlank())) {
+            throw new IllegalStateException("Cannot store file without a tenant context.");
+        }
+
         try {
             if (fileName.contains("..")) {
                 throw new RuntimeException("Sorry! Filename contains invalid path sequence " + fileName);

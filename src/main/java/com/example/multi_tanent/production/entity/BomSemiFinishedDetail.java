@@ -41,12 +41,24 @@ public class BomSemiFinishedDetail {
     private ProRawMaterials rawMaterial;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "child_semi_finished_id")
-    private ProSemifinished childSemiFinished;
+    @JoinColumn(name = "semi_finished_id")
+    private ProSemifinished semiFinished;
 
     @Column(name = "quantity", precision = 19, scale = 4)
     @Builder.Default
     private BigDecimal quantity = BigDecimal.ZERO;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "uom_id")
+    private ProUnit uom;
+
+    @Column(name = "rate", precision = 19, scale = 4)
+    @Builder.Default
+    private BigDecimal rate = BigDecimal.ZERO;
+
+    @Column(name = "amount", precision = 19, scale = 4)
+    @Builder.Default
+    private BigDecimal amount = BigDecimal.ZERO;
 
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;

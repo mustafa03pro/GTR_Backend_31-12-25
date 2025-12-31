@@ -14,6 +14,10 @@ import java.util.List;
 public class BomSemiFinishedRequest {
     private Long itemId;
     private String bomName;
-    private boolean isLocked;
+    private Boolean isLocked;
+    private java.math.BigDecimal quantity;
+    private Long routingId;
+    private java.math.BigDecimal approximateCost;
+    private Boolean isActive;
     private List<BomSemiFinishedDetailRequest> details;
 }

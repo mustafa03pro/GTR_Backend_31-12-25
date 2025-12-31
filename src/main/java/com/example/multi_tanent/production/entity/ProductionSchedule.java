@@ -46,8 +46,9 @@ public class ProductionSchedule {
     @Column(name = "end_time", nullable = false)
     private OffsetDateTime endTime;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "status")
-    private String status; // e.g., SCHEDULED, IN_PROGRESS, COMPLETED
+    private com.example.multi_tanent.production.enums.ManufacturingOrderStatus status;
 
     @Column(length = 500)
     private String notes;

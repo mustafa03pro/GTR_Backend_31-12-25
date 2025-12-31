@@ -1,6 +1,7 @@
 package com.example.multi_tanent.production.repository;
 
 import com.example.multi_tanent.production.entity.ProProcess;
+import com.example.multi_tanent.spersusers.enitity.Tenant;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,4 +14,6 @@ public interface ProProcessRepository extends JpaRepository<ProProcess, Long> {
     Optional<ProProcess> findByIdAndTenantId(Long id, Long tenantId);
 
     Optional<ProProcess> findByTenantIdAndId(Long tenantId, Long id);
+
+    Optional<ProProcess> findByIdAndTenant(Long id, Tenant tenant);
 }

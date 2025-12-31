@@ -151,5 +151,6 @@ public class CompanyInfoService {
         entity.setTrn(request.getTrn());
         entity.setMohreEstablishmentId(request.getMohreEstablishmentId());
         entity.setEmployerBankRoutingCode(request.getEmployerBankRoutingCode());
+        entity.setVisaQuotaTotal(request.getVisaQuotaTotal());
     }
 }

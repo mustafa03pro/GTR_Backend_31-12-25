@@ -32,8 +32,11 @@ public enum ServiceModule {
     // Production Module
     PRODUCTION(false, "com.example.multi_tanent.production.entity", USER),
 
+    // Material Requisition Module
+    MATERIAL(false, "com.example.multi_tanent.materials.entity", PRODUCTION),
+
     // Sales Module
-    SALES(false, "com.example.multi_tanent.sales.entity", POS),
+    SALES(false, "com.example.multi_tanent.sales.entity", USER),
 
     // Purchase Module
     PURCHASE(false, "com.example.multi_tanent.purchases.entity", USER);
